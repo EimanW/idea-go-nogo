@@ -16,6 +16,9 @@ COPY services/gateway/__init__.py ./services/gateway/__init__.py
 COPY services/gateway/src/ ./services/gateway/src/
 COPY services/gateway/alembic/ ./services/gateway/alembic/
 COPY services/gateway/alembic.ini ./services/gateway/alembic.ini
+COPY services/verdict/__init__.py ./services/verdict/__init__.py
+COPY services/verdict/src/ ./services/verdict/src/
+COPY services/verdict/config/ ./services/verdict/config/
 ENV PYTHONPATH=/app:/app/services/gateway
 USER appuser
 EXPOSE 8000

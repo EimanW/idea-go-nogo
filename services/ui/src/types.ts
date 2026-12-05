@@ -101,3 +101,13 @@ export interface Idea {
   source: string;
   created_at: string;
 }
+
+export interface ChallengeResult {
+  accepted: boolean;
+  reason?: string;
+  dimension?: string;
+  score_before?: number;
+  score_after?: number;
+  confidence_before?: number;
+  confidence_after?: number;
+}

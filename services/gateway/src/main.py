@@ -130,7 +130,7 @@ def create_app(
         active_downstream = downstream
         if active_downstream is None:
             active_downstream = (
-                FakeOrchestratorClient()
+                FakeOrchestratorClient(active_settings.run_budget_usd)
                 if active_settings.fake_downstream
                 else HttpOrchestratorClient(active_settings.orchestrator_url)
             )

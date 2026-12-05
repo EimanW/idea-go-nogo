@@ -90,9 +90,26 @@ describe("VerdictCard", () => {
 
   it("reports a challenged claim as removed when the critic rejects it", async () => {
     const user = userEvent.setup();
-    render(<VerdictCard verdict={makeVerdict("GO")} onChallenge={() => false} />);
+    render(<VerdictCard verdict={makeVerdict("GO")} onChallenge={() => ({
+      accepted: false,
+      reason: "The cited evidence supports this claim.",
+    })} />);
     await user.click(screen.getAllByRole("button", { name: "Challenge" })[0]);
-    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    expect(await screen.findByText(/Claim defended.*cited evidence supports/)).toBeInTheDocument();
+  });
+
+  it("shows score and confidence reductions when an objection is accepted", async () => {
+    const user = userEvent.setup();
+    render(<VerdictCard verdict={makeVerdict("GO")} onChallenge={() => ({
+      accepted: true,
+      score_before: 3.5,
+      score_after: 3,
+      confidence_before: 0.9,
+      confidence_after: 0.8,
+      reason: "Evidence does not fully support the claim.",
+    })} />);
+    await user.click(screen.getAllByRole("button", { name: "Challenge" })[0]);
+    expect(await screen.findByText(/Score 3\.5 → 3\.0.*Confidence 90% → 80%/)).toBeInTheDocument();
   });
 
   it("links matching evidence items and marks unmatched ids as missing", () => {
@@ -127,6 +144,7 @@ describe("ApprovalModal", () => {
     };
     const onDecision = vi.fn();
     const { rerender } = render(<ApprovalModal event={event} onDecision={onDecision} />);
+    expect(screen.getByText("Budget:")).toHaveTextContent("$1.00");
     await user.click(screen.getByRole("button", { name: "Approve" }));
     expect(onDecision).toHaveBeenLastCalledWith(true);
     rerender(<ApprovalModal event={event} onDecision={onDecision} />);
@@ -159,5 +177,25 @@ describe("LiveRunPanel", () => {
     expect(screen.getByText("Tool Call · scout")).toBeInTheDocument();
     expect(screen.getAllByText("$0.03")).toHaveLength(2);
     expect(screen.getByText(/Running cost:/)).toBeInTheDocument();
+  });
+
+  it("renders a streamed clarifying question", () => {
+    const question: StreamEvent = {
+      type: "question",
+      agent: "clarifier",
+      detail: { question_id: "q1", question: "Who is this for?" },
+      cost_usd_total: 0,
+      ts: "2026-01-01T00:00:00Z",
+    };
+    render(
+      <LiveRunPanel
+        runId="run-1"
+        status="Running"
+        events={[question]}
+        question={question}
+        onAnswer={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Who is this for?")).toBeInTheDocument();
   });
 });

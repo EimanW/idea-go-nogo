@@ -130,8 +130,8 @@ class VerdictRecord(Base):
         ForeignKey("idea_versions.id", ondelete="CASCADE"), nullable=False, index=True
     )
     verdict: Mapped[str] = mapped_column(String(32), nullable=False)
-    score: Mapped[float] = mapped_column(Float, nullable=False)
-    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSON_DOCUMENT, nullable=False)
 
 

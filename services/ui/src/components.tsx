@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Dimension, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
+import type { ChallengeResult, Dimension, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
 
 const DIMENSIONS: Dimension[] = [
   "demand_pain",
@@ -23,7 +23,9 @@ export function VerdictCard({
   verdict: Verdict;
   ideaTitle?: string;
   onWhatIf?: (dimension: Dimension, score: number) => void;
-  onChallenge?: (claimId: string) => boolean | void | Promise<boolean | void>;
+  onChallenge?: (
+    claimId: string,
+  ) => ChallengeResult | boolean | void | Promise<ChallengeResult | boolean | void>;
 }) {
   const [challenged, setChallenged] = useState<Record<string, string>>({});
   const [showGoOptions, setShowGoOptions] = useState(false);
@@ -116,12 +118,25 @@ export function VerdictCard({
                                   className="text-button"
                                   type="button"
                                   onClick={async () => {
-                                    const defended = await onChallenge(evidenceId);
+                                    const result = await onChallenge(evidenceId);
+                                    const scoreChange = typeof result === "object" &&
+                                      typeof result?.score_before === "number" &&
+                                      typeof result.score_after === "number"
+                                      ? `Score ${result.score_before.toFixed(1)} → ${result.score_after.toFixed(1)}. `
+                                      : "";
+                                    const confidenceChange = typeof result === "object" &&
+                                      typeof result?.confidence_before === "number" &&
+                                      typeof result.confidence_after === "number"
+                                      ? `Confidence ${Math.round(result.confidence_before * 100)}% → ${Math.round(result.confidence_after * 100)}%. `
+                                      : "";
+                                    const summary = typeof result === "boolean"
+                                      ? result ? "Defended" : "Removed"
+                                      : result
+                                        ? `${result.accepted ? "Objection accepted." : "Claim defended."} ${scoreChange}${confidenceChange}${result.reason ?? ""}`.trim()
+                                        : "Challenge submitted.";
                                     setChallenged((previous) => ({
                                       ...previous,
-                                      [evidenceId]: defended === undefined
-                                        ? "Challenge submitted"
-                                        : defended ? "Defended" : "Removed",
+                                      [evidenceId]: summary,
                                     }));
                                   }}
                                 >

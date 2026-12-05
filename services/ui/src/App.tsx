@@ -9,6 +9,7 @@ import {
 } from "./components";
 import type {
   Dimension,
+  ChallengeResult,
   Idea,
   StudentProfile,
   StreamEvent,
@@ -128,7 +129,12 @@ export default function App() {
     setRunStatus("Connecting");
     void streamRunEvents(token, runId, controller.signal, (event) => {
       setEvents((previous) => [...previous, event]);
-      setRunStatus(event.type === "done" ? "Completed" : event.type === "error" ? "Error" : "Running");
+      setRunStatus(
+        event.type === "done" ? "Completed"
+          : event.type === "error" ? "Error"
+            : event.type === "approval_needed" ? "Awaiting approval"
+              : "Running",
+      );
       if (event.type === "question") setQuestions((previous) => [...previous, event]);
       if (event.type === "approval_needed") setApproval(event);
     }).then(async () => {
@@ -253,8 +259,9 @@ export default function App() {
   async function decideApproval(approve: boolean) {
     if (!token || !runId) return;
     try {
-      await api.approve(token, runId, approve);
+      const result = await api.approve(token, runId, approve);
       setApproval(null);
+      if (result.status) setRunStatus(result.status);
       setNotice(approve ? "Approval recorded." : "Step declined.");
     } catch (reason) {
       reportError(reason);
@@ -267,20 +274,31 @@ export default function App() {
     try {
       const result = await api.whatif(token, current.idea_id, dimension, newScore);
       setSelectedVerdict(result.verdict);
-      setRunResult(result.verdict);
+      const items = resultItems(runResult);
+      if (items.length > 0) {
+        setRunResult({
+          ideas: items.map((item) =>
+            getRunVerdict(item)?.idea_id === current.idea_id
+              ? { ...item, verdict: result.verdict }
+              : item,
+          ),
+        });
+      } else {
+        setRunResult(result.verdict);
+      }
       setNotice(`What-if saved as version ${result.version}.`);
     } catch (reason) {
       reportError(reason);
     }
   }
 
-  async function challenge(claimId: string): Promise<boolean | undefined> {
+  async function challenge(claimId: string): Promise<ChallengeResult | undefined> {
     const current = verdictFromRun ?? selectedVerdict;
     if (!token || !current) return undefined;
     try {
       const result = await api.challenge(token, current.idea_id, claimId);
-      setNotice(result.accepted ? "Claim defended by the critic." : "Claim removed by the critic.");
-      return result.accepted;
+      setNotice(result.reason ?? (result.accepted ? "Objection accepted." : "Claim defended."));
+      return result;
     } catch (reason) {
       reportError(reason);
       return undefined;
@@ -381,10 +399,11 @@ export default function App() {
                 {discoveryIdeas.map((idea, index) => {
                   const verdict = getRunVerdict(idea);
                   const title = String(idea.name ?? idea.title ?? `Idea ${index + 1}`);
-                  const reason = String(idea.summary ?? idea.reason ?? "Open the verdict to review the available evidence.");
+                  const reason = String(idea.reason ?? idea.summary ?? "Open the verdict to review the available evidence.");
+                  const badge = verdict?.verdict ?? (typeof idea.verdict === "string" ? idea.verdict : "Review");
                   return <button className="idea-result card" type="button" key={String(idea.id ?? index)} onClick={() => verdict && setSelectedVerdict(verdict)}>
                     <span className="rank">#{index + 1}</span><span className="idea-result-copy"><strong>{title}</strong><small>{reason}</small></span>
-                    <span className={`badge badge-${String(idea.verdict ?? verdict?.verdict ?? "unrated").toLowerCase().replaceAll("_", "-")}`}>{String(idea.verdict ?? verdict?.verdict ?? "Review")}</span>
+                    <span className={`badge badge-${badge.toLowerCase().replaceAll("_", "-")}`}>{badge}</span>
                   </button>;
                 })}
               </section>
@@ -445,7 +464,12 @@ export default function App() {
       {selectedVerdict && screen === "discover" && <div className="modal-backdrop" role="presentation" onClick={() => setSelectedVerdict(null)}>
         <div className="verdict-dialog" role="dialog" aria-modal="true" aria-label="Idea verdict" onClick={(event) => event.stopPropagation()}>
           <button className="close-dialog" type="button" aria-label="Close verdict" onClick={() => setSelectedVerdict(null)}>×</button>
-          <VerdictCard verdict={selectedVerdict} ideaTitle="Suggested idea" />
+          <VerdictCard
+            verdict={selectedVerdict}
+            ideaTitle="Suggested idea"
+            onWhatIf={(dimension, score) => void applyWhatIf(dimension, score)}
+            onChallenge={(claimId) => challenge(claimId)}
+          />
         </div>
       </div>}
       <ApprovalModal event={approval} onDecision={(approve) => decideApproval(approve)} />

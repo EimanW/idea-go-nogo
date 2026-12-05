@@ -25,8 +25,8 @@ class SessionService:
         self,
         version_id: str,
         verdict: str,
-        score: float,
-        confidence: float,
+        score: float | None,
+        confidence: float | None,
         payload: dict[str, Any],
         dimension_scores: Sequence[DimensionScore],
     ) -> VerdictRecord:
