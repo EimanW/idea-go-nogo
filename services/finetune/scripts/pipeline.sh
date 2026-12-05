@@ -4,7 +4,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/../../.."
 BASE=services/finetune
 PY="$PWD/.venv/bin/python"
-export PYTHONUNBUFFERED=1 HF_HUB_DISABLE_PROGRESS_BARS=1
+export PYTHONUNBUFFERED=1 HF_HUB_DISABLE_PROGRESS_BARS=1 HF_HUB_DISABLE_XET=1
 STEP=initialization
 trap 'rc=$?; printf "[%s] FAILED step=%s exit=%s\n" "$(date -u +%FT%TZ)" "$STEP" "$rc"; exit "$rc"' ERR
 stamp() { printf '[%s] %s\n' "$(date -u +%FT%TZ)" "$*"; }

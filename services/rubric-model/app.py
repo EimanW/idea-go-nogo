@@ -68,6 +68,7 @@ def generate(messages):
                 model_path=path,
                 n_ctx=2048,
                 n_gpu_layers=0,
+                chat_format=os.environ.get("MODEL_CHAT_FORMAT", "llama-3"),
                 n_threads=int(os.environ.get("MODEL_THREADS", "4")),
                 verbose=False,
             )
