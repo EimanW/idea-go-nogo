@@ -1,26 +1,21 @@
-# ADR 001: Local QLoRA rubric scoring and CPU deployment
+# ADR 001: Evidence-backed dimension scoring with local QLoRA and CPU serving
 
-Date: 2026-12-06. Status: accepted for an experimental M10 benchmark.
+Date: 2026-12-06. Status: accepted for the experimental M10 pipeline; rubric reconciliation and human review pending.
 
-## Context
+## Context and decision
 
-The project needs a fine-tuned model in the 1B–3B range with measurable held-out improvement, while training runs on an Apple M3 laptop. Linux containers do not provide Apple's Metal backend. Scores must remain higher-is-better across six dimensions; the deterministic M11 engine owns verdict decisions.
+The official Section 6 requirements superseded the original six-score response design before any training ran. Use a 1B–3B model: primary Llama-3.2-1B-Instruct-4bit with MLX QLoRA on an Apple M3. Llama's architecture supports a GGUF deployment path; Qwen2.5-1.5B is the authorized gated-download fallback. The Llama community weights downloaded without a login. Xet stalled, so ordinary Hugging Face HTTP downloads are used.
 
-## Decision
+Train on 360 examples from 60 ideas, one row per idea/evidence/dimension. Each idea has three synthetic evidence cards. Transparent rubric labels cover 0–5 half steps and null abstention without supporting evidence. Split by idea: 43 actual train, 5 valid and 12 test ideas, with all 72 test rows queued in a human-review CSV. No labels are claimed to be hand checked. Optional hosted drafts are cached separately when a key exists.
 
-Use MLX QLoRA on a four-bit Llama-3.2-1B-Instruct community conversion. Llama supports the desired GGUF export path and keeps training costs suitable for an M3 laptop. The earlier 0.5B proposal was superseded before any baseline or training ran. If gated access prevents downloading Llama, use Qwen2.5-1.5B-Instruct-4bit, which satisfies the size requirement. A 3B comparison is optional after required work.
+Rubrics are versioned as dimension@v1. The actual Section 5.1 table was not supplied or found in the repository; provisional higher-is-better anchors must be reconciled by the reviewer. This limitation is explicit rather than presenting invented text as an official rubric.
 
-Create 160 deterministic template/component examples with transparent signal-based labels and domain/quality-stratified 120/15/25 splits. Measure base and adapted models with identical prompts and greedy generation. Penalize invalid outputs rather than silently omitting them. Record dataset fingerprints, raw generations, adapter receipts, losses and exact commands.
+Evaluate base/tuned with the same prescribed prompt. Distinguish JSON syntax validity from schema/evidence validity; penalize invalid numeric-label predictions and report abstentions separately. Record latency, citation membership, configured hosted token cost, derived verdict agreement and confusion matrices. Re-score cached generations with checked human CSV labels later. A base that does not know the output schema makes format learning a major component of improvement.
 
-Fuse and dequantize the chosen adapter, exporting GGUF for llama-cpp-python CPU inference in a separate Python 3.12 container. Mount weights read-only; never commit or bake them into the image. If native export fails, attempt a compatible conversion or retain fused Hugging Face weights for a transformers CPU fallback. Serve a validated six-dimensional JSON result, normalize bounded half-step scores, and retry malformed generation once. Keep experimental scores separate from production evidence-backed schemas.
+Fuse/dequantize and export GGUF for a separate non-root Python 3.12 CPU container. If export is incompatible, retain the HF fused model for a transformers CPU fallback. Mount weights read-only and distribute them as GitHub release assets, not Git blobs or image layers. The service validates through the shared schema, retries once, then logs hosted fallback or returns abstention. Readiness requires a loaded model. Kubernetes resources are based on actual container measurements.
 
-## Alternatives
+## Alternatives and consequences
 
-- Few-shot prompting avoids training and is an appropriate future comparison, but does not fulfill the fine-tuning requirement.
-- Hosted fine-tuning shifts infrastructure to a provider but requires external APIs, cost, and data transmission.
-- CUDA on a PC supports mature PyTorch tooling but does not match the available machine.
-- Training a larger 3B model may improve quality at higher time and memory cost; use only after the required experiment is complete.
+Few-shot prompting is cheaper to develop but does not fulfill fine-tuning. Hosted fine-tuning adds external cost and data transmission. CUDA training requires different hardware. A 3B experiment is optional after required work.
 
-## Consequences
-
-Training uses Apple GPU acceleration while deployment is portable CPU inference. Fusion increases disk footprint and CPU serving may be slow. Synthetic labels are reproducible but encode arbitrary assumptions and template shortcuts. A 25-case test set and a test-triggered improvement round cannot establish broad real-world performance. No model-generated verdict replaces M11, and no synthetic reason is treated as verified evidence.
+This architecture separates Apple GPU training from portable CPU serving. It also increases export size and CPU latency. Synthetic evidence, shared phrase templates, uncalibrated confidence, provisional anchors and a small test set limit generalization. The test-triggered improvement round introduces selection bias. Neither this model nor its derived evaluation verdict bypasses M11's evidence gates or decides the production verdict.

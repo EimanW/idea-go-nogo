@@ -5,7 +5,7 @@ Current: prior pipeline stopped during baseline; NO TRAINING occurred. Downloade
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
 - [x] 360 evidence-backed single-dimension examples; all six dimensions and 0–5 half-steps; abstentions
-- [x] Versioned provisional rubrics and rubric-drafted labels; hosted drafting skipped (no key)
+- [x] Versioned official-anchor rubrics and rubric-drafted labels; hosted drafting skipped (no key)
 - [x] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
 - [ ] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
 - [ ] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
@@ -113,3 +113,10 @@ Status: in progress. No model results yet.
 - `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q`: 17 passed (0.24s).
 - `.venv/bin/ruff check jobs/finetune services/scorer`: passed.
 - Updated service to official single-dimension API; readiness means model loaded; invalid outputs retry then hosted/abstain with logs.
+
+## Official Section 5.1 anchors received
+- User supplied all six official level-5 anchors. Removed the provisional designation; levels 0–4 scale down sensibly from those anchors.
+- Stopped early training before the first checkpoint to avoid training on superseded targets. Archived prior baseline/loss data in results/before-official-anchors and prior training log in logs/before-official-train_1b.log.
+- Regenerated all 360 rows and the still-unchecked 72-row CSV. Top-anchor claims now appear in three independent synthetic source cards, and labels cite all supporting cards.
+- Added schema-valid-only numeric MAE (n/a when no eligible outputs), beside penalized MAE.
+- `.venv/bin/python jobs/finetune/scripts/make_dataset.py --force`; `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q`: 17 passed.

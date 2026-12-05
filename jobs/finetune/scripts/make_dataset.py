@@ -45,7 +45,7 @@ ANCHORS = {
         "occasional inconvenience",
         "recurring pain reported by several users",
         "frequent pain with active workarounds",
-        "urgent repeated pain with pilot commitments",
+        "many independent sources show the same strong, recurring problem",
     ],
     "competition": [
         "dominant free identical alternatives",
@@ -53,7 +53,7 @@ ANCHORS = {
         "several strong substitutes",
         "some substitutes with unmet needs",
         "few direct alternatives for this niche",
-        "no direct alternative in the scoped niche",
+        "few or weak direct competitors, so there is room to enter",
     ],
     "differentiation": [
         "exact copy with no advantage",
@@ -61,7 +61,7 @@ ANCHORS = {
         "minor workflow improvement",
         "clear niche-specific workflow",
         "distinct validated useful capability",
-        "strong unique accessible workflow",
+        "a clear gap that existing products do not address",
     ],
     "feasibility": [
         "impossible within stated resources",
@@ -69,7 +69,7 @@ ANCHORS = {
         "scope exceeds available team-hours",
         "manageable scope with one unresolved dependency",
         "small scope using familiar tools",
-        "tested prototype fits comfortably in team capacity",
+        "fits the student’s hours, skills and compute with margin",
     ],
     "risk": [
         "unmitigated severe legal and safety exposure",
@@ -77,7 +77,7 @@ ANCHORS = {
         "several unresolved privacy risks",
         "moderate risks with concrete mitigations",
         "low exposure with anonymous data",
-        "minimal exposure using public non-sensitive data",
+        "no legal, privacy, safety or platform-dependency concern",
     ],
     "learning": [
         "no relevant learning opportunity",
@@ -85,7 +85,7 @@ ANCHORS = {
         "limited practice of existing skills",
         "useful practice in testing and deployment",
         "one substantial new skill aligned to the goal",
-        "strong achievable learning with guided feedback",
+        "teaches skills the student wants and shows well on a CV",
     ],
 }
 SOURCES = ["hackernews", "github", "reddit", "producthunt"]
@@ -120,7 +120,7 @@ def label_rubric(idea, profile, evidence, dimension):
                         return {
                             "score": level / 2,
                             "confidence": 0.7,
-                            "evidence_ids": [card["evidence_id"]],
+                            "evidence_ids": [e["evidence_id"] for e in evidence if clause in e["quote"].split("; ")],
                             "reason": phrase,
                         }
     return {
@@ -154,7 +154,9 @@ def build(seed=4032):
         evidence = []
         for card_index in range(3):
             clauses = []
-            for di in range(card_index * 2, card_index * 2 + 2):
+            for di in range(6):
+                if di // 2 != card_index and (i + di * 2) % 11 != 10:
+                    continue
                 if i % 7 == 0 and di == i % 6:
                     continue
                 dimension = DIMS[di]
@@ -213,7 +215,7 @@ def main():
         text = (
             f"# {d}@v1\n\nVersion: v1. Higher is better. Synthetic drafting rubric.\n\n"
         )
-        text += "**Source limitation:** Section 5.1 was not supplied; these provisional anchors require reconciliation with the official table during human review.\n\n"
+        text += "Level 5 is the official Section 5.1 anchor supplied by the user. Levels 0–4 are a monotonic scale down from it.\n\n"
         text += "| Score | Meaning |\n|---|---|\n"
         text += "".join(f"| {i} | {phrase} |\n" for i, phrase in enumerate(ANCHORS[d]))
         text += "\nHalf steps interpolate adjacent anchors. Use only supporting evidence in the prompt. Without support, abstain with score null and evidence_ids []. Confidence 0.7 denotes a synthetic draft, not calibrated certainty. Profile capacity contextualizes feasibility; it never substitutes for evidence.\n"

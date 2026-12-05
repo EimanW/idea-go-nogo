@@ -105,6 +105,8 @@ def metrics(rows: list[dict], outputs: list[dict]) -> dict:
     if not rows or len(rows) != len(outputs):
         raise ValueError("Need equal nonempty lists")
     errors, by_dim = [], {d: [] for d in DIMS}
+    valid_errors = []
+    valid_by_dim = {d: [] for d in DIMS}
     valid = syntax = within = real_ids = cited_ids = abstention_correct = (
         abstention_total
     ) = 0
@@ -127,6 +129,9 @@ def metrics(rows: list[dict], outputs: list[dict]) -> dict:
                 if pred is None or pred["score"] is None
                 else abs(pred["score"] - gold["score"])
             )
+            if pred is not None and pred["score"] is not None:
+                valid_errors.append(error)
+                valid_by_dim[row["dimension"]].append(error)
             errors.append(error)
             by_dim[row["dimension"]].append(error)
             within += error <= 1
@@ -153,6 +158,9 @@ def metrics(rows: list[dict], outputs: list[dict]) -> dict:
     return {
         "n": len(rows),
         "scored_labels": len(errors),
+        "schema_valid_numeric_outputs": len(valid_errors),
+        "schema_valid_only_mae": sum(valid_errors) / len(valid_errors) if valid_errors else None,
+        "schema_valid_only_mae_per_dimension": {d: sum(v)/len(v) if v else None for d, v in valid_by_dim.items()},
         "json_valid_rate": syntax / len(rows),
         "schema_valid_rate": valid / len(rows),
         "overall_mae": sum(errors) / len(errors) if errors else None,
