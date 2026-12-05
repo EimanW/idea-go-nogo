@@ -19,18 +19,31 @@ def main():
     results = BASE / "results"
     paths = sorted(results.glob("base_*.json")) + sorted(results.glob("tuned_*.json"))
     runs = {p.stem: json.loads(p.read_text()) for p in paths}
-    tuned = {k: v for k, v in runs.items() if k.startswith("tuned_")}
-    if not tuned:
-        raise SystemExit("No tuned results")
+    tuned = {
+        k.removesuffix("_ood"): v
+        for k, v in runs.items()
+        if k.startswith("tuned_")
+        and k.endswith("_ood")
+        and k.removesuffix("_ood") in runs
+    }
+    if not tuned or "base_1b_ood" not in runs:
+        raise SystemExit("Missing base or tuned OOD results")
     best_name = min(
         tuned,
-        key=lambda k: (tuned[k]["schema_valid_rate"] < 0.9, tuned[k]["overall_mae"]),
+        key=lambda name: (
+            tuned[name]["overall_mae"],
+            -tuned[name]["schema_valid_rate"],
+            -(tuned[name]["abstention_accuracy"] or 0),
+        ),
     )
-    best = tuned[best_name]
+    ood_name = best_name + "_ood"
+    ood = tuned[best_name]
+    best = runs[best_name]
     pointer = {
         "model": best["config"]["model"],
         "adapter": best["config"]["adapter"],
         "run": best_name,
+        "selection_metric": "OOD penalized MAE",
     }
     (results / "best_model.json").write_text(json.dumps(pointer, indent=2) + "\n")
     hosted_path = results / "hosted.json"
@@ -50,17 +63,20 @@ def main():
             "Base and tuned use identical per-dimension prompts and greedy generation."
         ),
         "",
-        "| Run | Penalized MAE | Valid-only MAE (n) | Within 1 | Valid JSON | Schema valid | Real cited ids | Latency s/score | USD/score | Verdict agreement |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Set | Run | Penalized MAE | Valid-only MAE (n) | Within 1 | Valid JSON | Schema valid | Real cited ids | Latency s/score | USD/score | Verdict agreement |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name, r in runs.items():
         if "status" in r:
             lines.append(
-                "| hosted | " + r["status"] + " | — | — | — | — | — | — | — | — |"
+                "| In-distribution | hosted | "
+                + r["status"]
+                + " | — | — | — | — | — | — | — | — |"
             )
             continue
         cells = [
-            name,
+            "OOD" if name.endswith("_ood") else "In-distribution",
+            name.removesuffix("_ood"),
             number(r["overall_mae"]),
             number(r["schema_valid_only_mae"])
             + f" ({r['schema_valid_numeric_outputs']})",
@@ -73,9 +89,28 @@ def main():
             number(r["verdict_agreement"], True),
         ]
         lines.append("| " + " | ".join(cells) + " |")
+    checkpoint = json.loads((results / "v1_checkpoint.json").read_text())
     lines += [
         "",
-        f"Best local adapter: `{pointer['adapter']}`.",
+        f"V1 checkpoint {checkpoint['iteration']} had validation loss {checkpoint['validation_loss']:.3f}. "
+        + f"The first loss ≤{checkpoint['threshold']} was at iteration {checkpoint['first_near_zero_iteration']}.",
+        "",
+        f"Best local adapter by OOD penalized MAE: `{pointer['adapter']}`.",
+        "",
+        (
+            f"The selected adapter's penalized MAE is {best['overall_mae']:.3f} in-distribution and "
+            f"{ood['overall_mae']:.3f} OOD. Its valid-only MAE is "
+            f"{number(best['schema_valid_only_mae'])} in-distribution and "
+            f"{number(ood['schema_valid_only_mae'])} OOD. OOD has 60 rows across ten unseen domains "
+            "with paraphrased and conflicting evidence and unsupported dimensions."
+        ),
+        "",
+        (
+            "The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic "
+            "generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors "
+            "on the original training and validation ideas. OOD rows are excluded from training. "
+            "The OOD set is also used for model selection, so its numbers are descriptive."
+        ),
         "",
         (
             "MAE uses numeric draft labels; invalid or unsupported predictions incur error 5. "
@@ -113,44 +148,52 @@ def main():
         lines.append("")
     for p in sorted(results.glob("loss_*.png")):
         lines += [f"![Training and validation loss]({p.name})", ""]
-    rows = [json.loads(s) for s in (BASE / "data/test.jsonl").read_text().splitlines()]
+    rows = [
+        json.loads(s)
+        for s in (BASE.parents[1] / "eval/finetune_ood.jsonl").read_text().splitlines()
+    ]
     raw = {
         name: [
             json.loads(s)
             for s in (results / f"{name}_generations.jsonl").read_text().splitlines()
         ]
-        for name in ("base_1b", best_name)
+        for name in ("base_1b_ood", ood_name)
     }
     candidates = []
+    scored_examples = []
     for i, row in enumerate(rows):
         gold = row["label"]["score"]
-        if gold is None:
-            continue
         errors = []
-        for name in ("base_1b", best_name):
+        for name in ("base_1b_ood", ood_name):
             pred = extract_json(
                 raw[name][i]["text"],
                 {e["evidence_id"] for e in row["evidence"]},
                 row["dimension"],
             )
-            errors.append(
-                abs(pred["score"] - gold) if pred and pred["score"] is not None else 5.0
-            )
-        if errors[1] >= errors[0]:
+            value = 5.0
+            if gold is None:
+                value = 0.0 if pred and pred["score"] is None else 5.0
+            elif pred and pred["score"] is not None:
+                value = abs(pred["score"] - gold)
+            errors.append(value)
+        scored_examples.append((errors[1], i, errors))
+        if errors[1] >= errors[0] and errors[1] > 0:
             candidates.append((errors[1] - errors[0], i, errors))
+    if not candidates and scored_examples and max(scored_examples)[0] > 0:
+        candidates.append(max(scored_examples))
     if candidates:
         _, i, errors = max(candidates)
         row = rows[i]
         lines += [
-            "## Concrete case where fine-tuning did not help",
+            "## Concrete OOD failure or non-improvement case",
             "",
             (
                 f"`{row['id']}` — {row['idea']['title']}; gold score {row['label']['score']}. "
-                f"Base absolute error {errors[0]}, tuned error {errors[1]}."
+                f"Base error {errors[0]}, tuned error {errors[1]} (abstentions use 0/5 for this illustration)."
             ),
             "",
             (
-                "The adapted prediction does not improve this individual label despite any aggregate gain. "
+                "This case illustrates an OOD error or a tie in which fine-tuning provided no scoring improvement. "
                 "The training set is small and uses repeated signal language; learning the output format "
                 "does not guarantee correct interpolation of every rubric level. This is an interpretation "
                 "of the observed error, not a proven causal attribution."
@@ -158,9 +201,9 @@ def main():
             "",
             "Prompt:\n```text\n" + row["messages"][1]["content"] + "\n```",
             "",
-            "Base:\n```text\n" + raw["base_1b"][i]["text"] + "\n```",
+            "Base:\n```text\n" + raw["base_1b_ood"][i]["text"] + "\n```",
             "",
-            "Tuned:\n```text\n" + raw[best_name][i]["text"] + "\n```",
+            "Tuned:\n```text\n" + raw[ood_name][i]["text"] + "\n```",
             "",
         ]
     else:
@@ -168,7 +211,7 @@ def main():
             "## No-improvement case",
             "",
             (
-                "Every numeric-label test row improved on this run; no failure example can honestly be claimed. "
+                "Every OOD prediction matched its draft and improved on the base model under this comparison. "
                 "Inspect abstention errors and latency before extending the benchmark."
             ),
             "",

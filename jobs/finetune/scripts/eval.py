@@ -46,6 +46,7 @@ def main():
     p.add_argument("--adapter")
     p.add_argument("--run-name", required=True)
     p.add_argument("--labels")
+    p.add_argument("--dataset", type=Path, default=BASE / "data/test.jsonl")
     p.add_argument("--hosted", action="store_true")
     p.add_argument("--force", action="store_true")
     args = p.parse_args()
@@ -58,7 +59,7 @@ def main():
         )
         print("Hosted evaluation pending: no key", flush=True)
         return
-    test_path = BASE / "data/test.jsonl"
+    test_path = args.dataset
     rows = [json.loads(line) for line in test_path.read_text().splitlines()]
     rows, human_count = apply_labels(rows, args.labels)
     adapter_hash = (

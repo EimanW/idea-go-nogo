@@ -22,29 +22,26 @@ run hosted_drafts "$PY" "$BASE/scripts/draft_hosted.py"
 run model_download "$PY" "$BASE/scripts/prepare_model.py"
 MODEL=$("$PY" -c 'import json; print(json.load(open("jobs/finetune/results/model_selection.json"))["model"])')
 run base_1b "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --run-name base_1b
+STEP=wait_for_existing_v1
+if [[ -n "${M10_WAIT_FOR_V1_PID:-}" ]]; then
+  stamp "WAIT for running v1 training process $M10_WAIT_FOR_V1_PID"
+  while [[ ! -f "$BASE/adapters/llama1b/completed.json" ]] && kill -0 "$M10_WAIT_FOR_V1_PID" 2>/dev/null; do
+    sleep 5
+  done
+fi
 run train_1b bash "$BASE/scripts/train.sh"
 run loss_1b "$PY" "$BASE/scripts/plot_loss.py" --log "$BASE/logs/train_1b.log" --name 1b
-run tuned_1b "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b" --run-name tuned_1b
-STEP=improvement_decision
-NEEDS=$("$PY" - <<'PY'
-import json
-from pathlib import Path
-import yaml
-p=Path('jobs/finetune')
-b=json.loads((p/'results/base_1b.json').read_text())
-t=json.loads((p/'results/tuned_1b.json').read_text())
-need=t['overall_mae'] > .8*b['overall_mae'] or t['schema_valid_rate'] < .9
-if need:
- c=yaml.safe_load((p/'config/lora.yaml').read_text())
- c.update(iters=1000, learning_rate=5e-5, adapter_path='jobs/finetune/adapters/llama1b_v2')
- (p/'config/lora_v2.yaml').write_text(yaml.safe_dump(c, sort_keys=False))
-print('yes' if need else 'no')
-PY
-)
-if [[ "$NEEDS" == yes ]]; then
+run select_v1 "$PY" "$BASE/scripts/select_checkpoint.py"
+run dataset_ood "$PY" "$BASE/scripts/make_ood.py"
+run tuned_1b "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b_v1_selected" --run-name tuned_1b
+run base_1b_ood "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --dataset eval/finetune_ood.jsonl --run-name base_1b_ood
+run tuned_1b_ood "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b_v1_selected" --dataset eval/finetune_ood.jsonl --run-name tuned_1b_ood
+if [[ "${M10_SKIP_V2:-0}" != 1 ]]; then
+  run diverse_data "$PY" "$BASE/scripts/make_diverse.py"
   run train_1b_v2 bash "$BASE/scripts/train.sh" "$BASE/config/lora_v2.yaml"
   run loss_1b_v2 "$PY" "$BASE/scripts/plot_loss.py" --log "$BASE/logs/train_1b_v2.log" --name 1b_v2
   run tuned_1b_v2 "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b_v2" --run-name tuned_1b_v2
+  run tuned_1b_v2_ood "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b_v2" --dataset eval/finetune_ood.jsonl --run-name tuned_1b_v2_ood
 fi
 run hosted_eval "$PY" "$BASE/scripts/eval.py" --hosted --run-name hosted
 run report "$PY" "$BASE/scripts/report.py"
@@ -66,7 +63,10 @@ p=Path('jobs/finetune/results')
 best=json.loads((p/'best_model.json').read_text())
 r=json.loads((p/(best['run']+'.json')).read_text())
 b=json.loads((p/'base_1b.json').read_text())
-summary=dict(completed_at=datetime.now(timezone.utc).isoformat(), best=best,
+ood_base=json.loads((p/'base_1b_ood.json').read_text())
+ood_tuned=json.loads((p/(best['run']+'_ood.json')).read_text())
+summary=dict(ood_base_mae=ood_base['overall_mae'], ood_tuned_mae=ood_tuned['overall_mae'],
+             completed_at=datetime.now(timezone.utc).isoformat(), best=best,
              base_mae=b['overall_mae'], tuned_mae=r['overall_mae'],
              json_valid_rate=r['json_valid_rate'], verdict_agreement=r['verdict_agreement'],
              export=json.loads((p/'export.json').read_text()))

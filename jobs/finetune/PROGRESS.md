@@ -143,3 +143,10 @@ Status: in progress. No model results yet.
 - BPE-compatible export path now checks the GGUF header and can invoke the llama.cpp converter from the pinned source distribution. The isolated conversion environment is documented in the scorer README.
 - `git rebase origin/dev` passed with no changes.
 - Added an isolated local Ollama Safetensors import as a GGUF conversion fallback, using existing local Ollama 0.40.15 and a worktree-only cache.
+- Added OOD benchmark of 60 per-dimension rows from 10 unseen domains. Natural synthetic quotes contain competing claims and unsupported dimensions. Draft scores and cited cards were authored against the same anchors.
+- Old pipeline parent paused at PID 55209 while established training child 57536 finishes. Updated pipeline will wait for that child and use the completion receipt to skip duplicate training. First near-zero validation (≤0.005) occurred at iteration 250 (0.001). Best saved preceding checkpoint is iteration 200, validation loss 0.011.
+- A 300-iteration v2 at 5e-5 uses independently paraphrased evidence and distractors on train/valid ideas only. At about 04:00 local there is time for one attempt before 06:00. Select on OOD penalized MAE with validity and abstention tie-breakers.
+
+- OOD pipeline launched 2026-12-06T03:59:47.278278+05:00 as detached PID 2600; pipeline_ood.log; M10_WAIT_FOR_V1_PID=57536.
+- CPU image `m10-scorer:local` built successfully. The import smoke test ran under the image's non-root user.
+- OOD and v2 dataset generation completed. `.venv/bin/python -m pytest jobs/finetune/tests services/scorer/tests -q` passed 21 tests. Targeted test paths exclude the ignored converter's vendor tests.

@@ -129,3 +129,22 @@ def test_human_override(tmp_path):
     updated, count = apply_labels(rows, path)
     assert count == 1 and updated[0]["label"]["score"] == 1.5
     assert updated[0]["hand_checked"] is True
+
+
+def test_ood_has_new_domains_and_abstentions():
+    from scripts.make_ood import build as build_ood
+
+    rows = build_ood()
+    assert len(rows) == 60
+    assert len({row["idea_id"] for row in rows}) == 10
+    assert {row["domain"].casefold() for row in rows}.isdisjoint(
+        row["domain"].casefold() for split in build().values() for row in split
+    )
+    assert any(row["label"]["score"] is None for row in rows)
+    assert any(row["label"]["score"] == 5 for row in rows)
+    for row in rows:
+        assert row["label"] == extract_json(
+            row["messages"][2]["content"],
+            {card["evidence_id"] for card in row["evidence"]},
+            row["dimension"],
+        )

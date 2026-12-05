@@ -20,14 +20,14 @@ From repository root, on macOS arm64 with Python 3.12:
 python3.12 -m venv .venv
 .venv/bin/pip install -r jobs/finetune/requirements.txt
 .venv/bin/python jobs/finetune/scripts/make_dataset.py
-.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q
+.venv/bin/python -m pytest jobs/finetune/tests services/scorer/tests -q
 nohup bash jobs/finetune/scripts/pipeline.sh > jobs/finetune/logs/pipeline.log 2>&1 &
 tail -n 30 jobs/finetune/logs/pipeline.log
 ```
 
-The pipeline performs base evaluation, QLoRA training, loss extraction/plotting, adapted evaluation, at most one improvement round, hosted comparison or pending row, report, selection and export. Every stage logs timestamped START/DONE/FAILED lines. It writes `results/best_adapter.txt` and `results/PIPELINE_DONE`. Existing valid generations and completed adapters are reused; intermediate checkpoints are not mistaken for completion. For tool environments that kill background process groups, use Python Popen with `start_new_session=True`. Current PID and exact launch time are in PROGRESS.md.
+The pipeline performs base evaluation, QLoRA training, loss extraction/plotting, adapted evaluation, a diverse v2 comparison when enabled, hosted comparison or pending row, report, selection and export. Every stage logs timestamped START/DONE/FAILED lines. It writes `results/best_adapter.txt` and `results/PIPELINE_DONE`. Existing valid generations and completed adapters are reused; intermediate checkpoints are not mistaken for completion. For tool environments that kill background process groups, use Python Popen with `start_new_session=True`. Current PID and exact launch time are in PROGRESS.md.
 
-Training config: `config/lora.yaml`. Frozen four-bit base, LoRA rank 8, scale 20, dropout 0, 16 layers, batch 4, learning rate 1e-4, 600 iterations, maximum sequence 1024, seed 4032, prompt masking, validation every 50 steps, checkpoint every 100. Nominal exposure is 9.30 epochs (600×4/258). A required improvement round uses 1000 iterations (15.50 nominal epochs) at 5e-5 if MAE improves less than 20% or schema validity is below 90%. Errors trigger batch 2 then layers 8. Inspect validation loss for overfitting; final adapter selection uses measured held-out results and is explicitly subject to selection bias. The 3B comparison is optional, secondary to the required end-to-end work.
+Training config: `config/lora.yaml`. Frozen four-bit base, LoRA rank 8, scale 20, dropout 0, 16 layers, batch 4, learning rate 1e-4, 600 iterations, maximum sequence 1024, seed 4032, prompt masking, validation every 50 steps, checkpoint every 100. Nominal exposure is 9.30 epochs (600×4/258). V1 serving and evaluation use the best saved checkpoint before validation loss first fell to 0.005 or below. V2 uses 300 iterations at 5e-5 on paraphrased training and validation evidence with distractors. Pass M10_SKIP_V2=1 to skip that comparison. Errors trigger batch 2 then layers 8. Inspect validation loss for overfitting; final adapter selection uses OOD penalized MAE, then schema validity and abstention accuracy, and is subject to selection bias. The 3B comparison is optional, secondary to the required end-to-end work.
 
 ## Evaluation and hand checking
 
@@ -40,7 +40,7 @@ For human review, fill human_score, human_reason and checked=true. Use literal `
 ```sh
 .venv/bin/python jobs/finetune/scripts/eval.py --run-name base_1b --labels eval/finetune_handcheck.csv
 .venv/bin/python jobs/finetune/scripts/eval.py --run-name tuned_1b \
-  --adapter jobs/finetune/adapters/llama1b --labels eval/finetune_handcheck.csv
+  --adapter jobs/finetune/adapters/llama1b_v1_selected --labels eval/finetune_handcheck.csv
 .venv/bin/python jobs/finetune/scripts/report.py
 ```
 
@@ -60,7 +60,9 @@ Never put keys in repository files. The same optional hosted helper powers draft
 
 ```sh
 .venv/bin/ruff check jobs/finetune services/scorer
-.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q
+.venv/bin/python -m pytest jobs/finetune/tests services/scorer/tests -q
 ```
 
 Tests never load/download a model. Training uses shared signal families, so disjoint ideas do not guarantee linguistic independence. All labels await human review. Format learning can dominate measured gains over a base model that was not taught this output contract. Source membership is not proof of evidentiary relevance. Tiny synthetic data, uncalibrated confidence, and test-triggered model selection limit generalization claims. See PROGRESS.md for actual outcomes and unresolved items.
+
+The OOD set is `eval/finetune_ood.jsonl`. It contains 60 draft-scored rows over ten unseen domains, with natural evidence, competing claims, and unsupported dimensions. Use `eval.py --dataset eval/finetune_ood.jsonl --run-name base_1b_ood` for the base. The pipeline runs the matching adapter comparisons and reports both datasets. Neither v1 nor v2 trains on these rows.
