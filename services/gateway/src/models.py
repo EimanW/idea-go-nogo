@@ -164,6 +164,7 @@ class Run(Base):
     cost_usd: Mapped[float] = mapped_column(
         Float, nullable=False, default=0, server_default="0"
     )
+    result: Mapped[dict[str, object] | None] = mapped_column(JSON_DOCUMENT)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -174,8 +174,6 @@ def test_readiness_checks_both_dependencies() -> None:
 def test_ready_endpoint_reports_unavailable_dependencies(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from services.gateway.src.main import app
-
     monkeypatch.setenv(
         "DATABASE_URL",
         "postgresql+psycopg://user:pass@127.0.0.1:1/gateway?connect_timeout=1",
@@ -185,6 +183,18 @@ def test_ready_endpoint_reports_unavailable_dependencies(
         "redis://127.0.0.1:1/0?socket_connect_timeout=0.1",
     )
     monkeypatch.setenv("CACHE_TTL_SECONDS", "60")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-at-least-thirty-two-characters")
+    monkeypatch.setenv("JWT_EXPIRE_MINUTES", "60")
+    monkeypatch.setenv("ORCHESTRATOR_URL", "https://orchestrator.test")
+    monkeypatch.setenv("UI_ORIGIN", "https://ui.test")
+    monkeypatch.setenv("RATE_LIMIT", "60/minute")
+    monkeypatch.setenv("MAX_BODY_BYTES", "1048576")
+    monkeypatch.setenv("FAKE_DOWNSTREAM", "true")
+    monkeypatch.setenv("RUBRIC_VERSION", "r1")
+
+    from services.gateway.src.main import create_app
+
+    app = create_app()
 
     with TestClient(app) as client:
         assert client.get("/health").json() == {"status": "ok"}
@@ -202,6 +212,14 @@ def test_settings_are_loaded_from_environment(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:pass@db/test")
     monkeypatch.setenv("REDIS_URL", "redis://cache:6379/0")
     monkeypatch.setenv("CACHE_TTL_SECONDS", "360")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-at-least-thirty-two-characters")
+    monkeypatch.setenv("JWT_EXPIRE_MINUTES", "60")
+    monkeypatch.setenv("ORCHESTRATOR_URL", "https://orchestrator.test")
+    monkeypatch.setenv("UI_ORIGIN", "https://ui.test")
+    monkeypatch.setenv("RATE_LIMIT", "60/minute")
+    monkeypatch.setenv("MAX_BODY_BYTES", "1048576")
+    monkeypatch.setenv("FAKE_DOWNSTREAM", "true")
+    monkeypatch.setenv("RUBRIC_VERSION", "r1")
 
     settings = Settings.from_env()
 
@@ -216,6 +234,14 @@ def test_settings_reject_missing_or_invalid_values(
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("REDIS_URL", "redis://cache:6379/0")
     monkeypatch.setenv("CACHE_TTL_SECONDS", "300")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-at-least-thirty-two-characters")
+    monkeypatch.setenv("JWT_EXPIRE_MINUTES", "60")
+    monkeypatch.setenv("ORCHESTRATOR_URL", "https://orchestrator.test")
+    monkeypatch.setenv("UI_ORIGIN", "https://ui.test")
+    monkeypatch.setenv("RATE_LIMIT", "60/minute")
+    monkeypatch.setenv("MAX_BODY_BYTES", "1048576")
+    monkeypatch.setenv("FAKE_DOWNSTREAM", "true")
+    monkeypatch.setenv("RUBRIC_VERSION", "r1")
     with pytest.raises(ValueError, match="DATABASE_URL"):
         Settings.from_env()
 
