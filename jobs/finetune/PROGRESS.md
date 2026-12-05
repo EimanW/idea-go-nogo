@@ -166,3 +166,6 @@ Status: in progress. No model results yet.
 - Serving and optional label drafting now allow a configured hosted key without benchmark prices. Hosted eval still needs configured rates. Added pytest collection exclusion for ignored conversion/model directories. The broader `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q` passed 21 tests, and Ruff is clean. Rebuilding the image with the hosted-fallback adjustment.
 
 - Resumed from first unchecked training/evaluation item. V2 active at iteration 190, so no duplicate training started. Added a GGUF SHA256 receipt and verified the v1 cached export. Fresh export stages use a temporary native file and regenerate fused weights if native export fails, so a new selection cannot accidentally reuse an old adapter.
+- V2 training completed at 04:35:13 local, 300 iterations in 1745.9 seconds (29 min 06 s). Final validation loss 0.081, with a low of 0.079 at iteration 200. Total completed training time across v1 and v2: 4431.7 seconds (73 min 52 s).
+- Verified v2's 288 train/validation row IDs match the original train/valid roster. No held-out idea IDs or full evidence quotes overlap with v2 training/validation. Both v2 evaluations are next.
+- Skipped the optional 3B comparison. The 1B 600-iteration run alone took about 45 minutes, and this session prioritized the requested diversified 1B trial.
