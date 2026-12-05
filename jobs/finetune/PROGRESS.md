@@ -160,3 +160,5 @@ Status: in progress. No model results yet.
 - V2 started at about 04:06 local, 300 iterations at learning rate 5e-5. Initial validation loss 1.996. Final selection waits for v2 OOD.
 - Normalized generated CSV line endings after `git diff --check origin/dev` flagged CRLF. Difference check is now clean.
 - Smoke-running report.py caught a nested tuple in the new explanatory paragraphs. Flattened the strings and regenerated the actual report successfully.
+- Trial export of v1 via `.venv/bin/python -u jobs/finetune/scripts/export_model.py` succeeded at 04:09. MLX fused/dequantized the adapter. The native output lacked BPE merges, so the pinned llama.cpp converter produced a 2.47 GB F16 GGUF. Image startup loaded it successfully and /ready returned 200.
+- Documented 1 GiB split release assets and checksum verification because the F16 artifact exceeds GitHub's per-file limit. Release publication is outside this run.

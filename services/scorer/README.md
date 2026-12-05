@@ -19,7 +19,21 @@ curl --fail http://127.0.0.1:8001/score -H 'Content-Type: application/json' \
 
 `docker compose --profile ml up --build scorer` provides an opt-in service (repository Postgres interpolation variables are still required). MODEL_THREADS controls CPU threads; MODEL_CHAT_FORMAT defaults to llama-3. A Qwen fallback must use chatml. MODEL_BACKEND=transformers with MODEL_PATH=/models/fused uses fused HF weights and requires a CPU torch/transformers derivative image. Hosted fallback reads environment keys and explicit token-pricing settings described in jobs/finetune/README.md; no keys are baked into the image.
 
-Weights ship as a **GitHub release asset** with a checksum, downloaded into the local model volume. They are never committed, added to the Docker build context, or baked into the image. No release asset has been published by this task unless explicitly recorded in PROGRESS.md.
+Weights ship as **GitHub release assets** with a checksum. The F16 GGUF is about 2.47 GB and exceeds the [per-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases). From the model directory, package it as 1 GiB parts:
+
+```sh
+shasum -a 256 m10-rubric.gguf > m10-rubric.gguf.sha256
+split -b 1073741824 -a 2 m10-rubric.gguf m10-rubric.gguf.part-
+```
+
+After downloading the parts and checksum into the mounted model directory:
+
+```sh
+cat m10-rubric.gguf.part-* > m10-rubric.gguf
+shasum -a 256 -c m10-rubric.gguf.sha256
+```
+
+Model files and release parts stay under the ignored model directory. The Docker build context excludes them.
 
 Actual HTTP outputs, CPU/memory measurements and Kubernetes sizing rationale will be recorded in jobs/finetune/results/container_demo.md and this README after the model is exported and served. Do not treat synthetic evidence as externally verified facts or bypass M11's evidence gates.
 

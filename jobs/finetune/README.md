@@ -54,7 +54,7 @@ Never put keys in repository files. The same optional hosted helper powers draft
 
 ## Export and deployment
 
-`export_model.py` fuses the selected adapter and calls installed MLX's `--dequantize --export-gguf` flags. Weights live under ignored `jobs/finetune/models/` and `adapters/`. If export fails, preserve dequantized HF weights for transformers CPU serving. The separate service is `services/scorer`; its container mounts the model read-only. Weights ship as a **GitHub release asset**, not a Git commit or Docker layer. After reviewing results, package/upload `m10-rubric.gguf` and its SHA256 checksum to the chosen project release; this task does not publish a release automatically.
+`export_model.py` fuses the selected adapter and calls installed MLX's `--dequantize --export-gguf` flags. Weights live under ignored `jobs/finetune/models/` and `adapters/`. If export fails, preserve dequantized HF weights for transformers CPU serving. The separate service is `services/scorer`; its container mounts the model read-only. Weights ship as a **GitHub release asset**, not a Git commit or Docker layer. Follow the scorer README to package the F16 GGUF as split release assets and verify its checksum after reassembly.
 
 ## Quality and limitations
 
