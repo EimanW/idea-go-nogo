@@ -291,6 +291,7 @@ class FakeOrchestratorClient:
         self._run_budget_usd = run_budget_usd
         self._approval_condition = Condition()
         self._approval_decisions: dict[str, bool] = {}
+        self._answer_submissions: dict[str, str] = {}
         self._idea_verdicts: dict[str, Verdict] = {}
 
     def _start(
@@ -298,12 +299,14 @@ class FakeOrchestratorClient:
     ) -> dict[str, object]:
         run: dict[str, object] = {
             "run_id": run_id,
-            "status": "awaiting_approval",
+            "kind": payload.get("kind", "validate"),
+            "status": "running",
             "result": result,
         }
         with self._approval_condition:
             self._runs[run_id] = run
             self._approval_decisions.pop(run_id, None)
+            self._answer_submissions.pop(run_id, None)
         self.forwarded.append((run_id, payload))
         return run
 
@@ -424,58 +427,137 @@ class FakeOrchestratorClient:
         estimated_cost = max(
             self._run_budget_usd + 0.25, self._run_budget_usd * 1.5
         )
-        sequence: list[tuple[str, str, dict[str, object], float]] = [
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ValueError("Run not found")
+            run_kind = run.get("kind")
+        initial_events: list[tuple[str, str, dict[str, object], float]] = [
             ("agent_started", "orchestrator", {"step": "analysis"}, 0.0),
             ("tool_call", "scout", {"tool": "search", "query": "student ideas"}, 0.0),
             ("tool_call", "scout", {"tool": "fetch", "items": 3}, 0.0),
-            (
-                "question",
-                "clarifier",
-                {
-                    "question_id": "q1",
-                    "question": "Which students should this idea serve first?",
-                },
-                0.0,
-            ),
+        ]
+        follow_up_events: list[tuple[str, str, dict[str, object], float]] = [
             ("spend", "orchestrator", {"delta_usd": 0.01}, 0.01),
             ("spend", "orchestrator", {"delta_usd": 0.02}, 0.03),
-            (
-                "approval_needed",
-                "orchestrator",
-                {"estimated_cost": estimated_cost, "budget": self._run_budget_usd},
-                0.03,
-            ),
         ]
-        for offset, (event_type, agent, detail, cost) in enumerate(sequence):
+        event_count = 0
+        for event_type, agent, detail, cost in initial_events:
             yield StreamEvent(
                 type=event_type,  # type: ignore[arg-type]
                 agent=agent,
                 detail=detail,
                 cost_usd_total=cost,
-                ts=now + timedelta(milliseconds=offset),
+                ts=now + timedelta(milliseconds=event_count),
             )
-        with self._approval_condition:
-            if not self._approval_condition.wait_for(
-                lambda: run_id in self._approval_decisions, timeout=900
-            ):
+            event_count += 1
+
+        if run_kind == "validate":
+            question_id = "q1"
+            with self._approval_condition:
+                run = self._runs[run_id]
+                run["status"] = "awaiting_answer"
+                run["question_id"] = question_id
+            yield StreamEvent(
+                type="question",
+                agent="clarifier",
+                detail={
+                    "question_id": question_id,
+                    "question": "Which students should this idea serve first?",
+                },
+                cost_usd_total=0.0,
+                ts=now + timedelta(milliseconds=event_count),
+            )
+            event_count += 1
+            with self._approval_condition:
+                answer_received = self._approval_condition.wait_for(
+                    lambda: run_id in self._answer_submissions, timeout=900
+                )
+                if not answer_received:
+                    self._runs[run_id]["status"] = "error"
+                else:
+                    self._runs[run_id]["status"] = "running"
+            if not answer_received:
+                yield StreamEvent(
+                    type="error",
+                    agent="clarifier",
+                    detail={"reason": "Timed out waiting for an answer."},
+                    cost_usd_total=0.0,
+                    ts=now + timedelta(milliseconds=event_count),
+                )
                 return
-            approved = self._approval_decisions[run_id]
-            run = self._runs[run_id]
-            final_status = "completed" if approved else "declined"
-            run["status"] = final_status
-            result = run["result"]
+
+        for event_type, agent, detail, cost in follow_up_events:
+            yield StreamEvent(
+                type=event_type,  # type: ignore[arg-type]
+                agent=agent,
+                detail=detail,
+                cost_usd_total=cost,
+                ts=now + timedelta(milliseconds=event_count),
+            )
+            event_count += 1
+
+        with self._approval_condition:
+            self._runs[run_id]["status"] = "awaiting_approval"
+        yield StreamEvent(
+            type="approval_needed",
+            agent="orchestrator",
+            detail={"estimated_cost": estimated_cost, "budget": self._run_budget_usd},
+            cost_usd_total=0.03,
+            ts=now + timedelta(milliseconds=event_count),
+        )
+        event_count += 1
+        with self._approval_condition:
+            approval_received = self._approval_condition.wait_for(
+                lambda: run_id in self._approval_decisions, timeout=900
+            )
+            if not approval_received:
+                self._runs[run_id]["status"] = "error"
+                final_status = "error"
+                result = self._runs[run_id]["result"]
+            else:
+                approved = self._approval_decisions[run_id]
+                run = self._runs[run_id]
+                final_status = "completed" if approved else "declined"
+                run["status"] = final_status
+                result = run["result"]
+        if not approval_received:
+            yield StreamEvent(
+                type="error",
+                agent="orchestrator",
+                detail={"reason": "Timed out waiting for approval."},
+                cost_usd_total=0.03,
+                ts=now + timedelta(milliseconds=event_count),
+            )
+            return
         yield StreamEvent(
             type="done",
             agent="verdict",
             detail={"status": final_status, "result": result},
             cost_usd_total=0.03,
-            ts=now + timedelta(milliseconds=len(sequence)),
+            ts=now + timedelta(milliseconds=event_count),
         )
 
     def answer(
         self, run_id: str, question_id: str, answer: str
     ) -> dict[str, object]:
-        return {"run_id": run_id, "question_id": question_id, "accepted": bool(answer)}
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ValueError("Run not found")
+            if (
+                run.get("status") != "awaiting_answer"
+                or run.get("question_id") != question_id
+            ):
+                raise ValueError("The run is not waiting for this question")
+            self._answer_submissions[run_id] = answer
+            run["status"] = "running"
+            self._approval_condition.notify_all()
+        return {
+            "run_id": run_id,
+            "question_id": question_id,
+            "accepted": bool(answer),
+        }
 
     def approve(self, run_id: str, approve: bool) -> dict[str, object]:
         with self._approval_condition:

@@ -133,6 +133,8 @@ export default function App() {
           ? (typeof event.detail.status === "string" ? event.detail.status : "Completed")
           : event.type === "error"
             ? "Error"
+            : event.type === "question"
+              ? "Awaiting answer"
             : event.type === "approval_needed"
               ? "Awaiting approval"
               : "Running",
@@ -250,8 +252,10 @@ export default function App() {
   async function answerQuestion(questionId: string, answer: string) {
     if (!token || !runId) return;
     try {
-      await api.answer(token, runId, questionId, answer);
+      const result = await api.answer(token, runId, questionId, answer);
+      if (!result.accepted) throw new Error("The answer was not accepted.");
       setQuestions((previous) => previous.slice(1));
+      setRunStatus("Running");
       setNotice("Answer sent.");
     } catch (reason) {
       reportError(reason);

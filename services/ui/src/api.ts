@@ -74,7 +74,7 @@ export const api = {
       token,
     ),
   answer: (token: string, runId: string, question_id: string, answer: string) =>
-    request(`/runs/${encodeURIComponent(runId)}/answer`, token, {
+    request<{ accepted: boolean }>(`/runs/${encodeURIComponent(runId)}/answer`, token, {
       method: "POST",
       body: JSON.stringify({ question_id, answer }),
     }),
