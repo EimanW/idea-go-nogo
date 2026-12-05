@@ -105,3 +105,5 @@ Status: in progress. No model results yet.
 - `bash -n jobs/finetune/scripts/pipeline.sh`: passed.
 - `.venv/bin/ruff check jobs/finetune --fix --unsafe-fixes --output-format concise`: passed after mechanical fixes.
 - QLoRA config: rank 8, scale 20, dropout 0, lr 1e-4, 600 iterations, batch 4, 16 layers, prompt masking. Nominal epochs = 600×4/258 = 9.30; improvement 1000 iterations at 5e-5 if needed.
+
+- Corrected pipeline launched 2026-12-06T03:08:20.685507+05:00, detached PID 50568; command `nohup bash jobs/finetune/scripts/pipeline.sh > jobs/finetune/logs/pipeline.log 2>&1 &` (new OS session via Popen).
