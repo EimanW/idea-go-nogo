@@ -35,3 +35,5 @@ jobs/finetune/models/converter/.venv/bin/pip install \
 tar -xzf jobs/finetune/models/converter/llama_cpp_python-0.3.16.tar.gz -C jobs/finetune/models/converter
 .venv/bin/python jobs/finetune/scripts/export_model.py --force
 ```
+
+When the llama.cpp conversion environment is unavailable and Ollama is installed locally, export can also use its [local Safetensors import](https://docs.ollama.com/import). It starts a temporary loopback server with a separate cache inside the ignored model directory. The serving container still uses llama-cpp-python.

@@ -141,3 +141,5 @@ Status: in progress. No model results yet.
 - Installed MLX GGUF converter labels the tokenizer as SentencePiece and omits BPE merges in its metadata. Llama 3.2 uses a BPE tokenizer. Downloading pinned llama.cpp converter source through pip so a compatible GGUF can be produced if native export fails or emits incompatible metadata.
 - Started `caffeinate -i -w 55209` to keep this detached run active during idle periods.
 - BPE-compatible export path now checks the GGUF header and can invoke the llama.cpp converter from the pinned source distribution. The isolated conversion environment is documented in the scorer README.
+- `git rebase origin/dev` passed with no changes.
+- Added an isolated local Ollama Safetensors import as a GGUF conversion fallback, using existing local Ollama 0.40.15 and a worktree-only cache.

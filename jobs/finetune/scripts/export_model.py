@@ -3,7 +3,12 @@
 import argparse
 import hashlib
 import json
+import os
+import shutil
+import socket
 import subprocess
+import time
+import urllib.request
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
@@ -42,6 +47,67 @@ def convert_with_llama_cpp(models: Path, gguf: Path) -> bool:
         return False
     temporary.replace(gguf)
     return True
+
+
+def convert_with_ollama(models: Path, gguf: Path) -> bool:
+    if shutil.which("ollama") is None:
+        return False
+    cache = models / "ollama-converter"
+    cache.mkdir(exist_ok=True)
+    modelfile = cache / "Modelfile"
+    modelfile.write_text(f"FROM {models / 'fused'}\n")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        address = f"127.0.0.1:{listener.getsockname()[1]}"
+    env = {
+        **os.environ,
+        "OLLAMA_MODELS": str(cache),
+        "OLLAMA_HOST": address,
+        "OLLAMA_NO_CLOUD": "1",
+    }
+    with (BASE / "logs/ollama_export.log").open("a") as log:
+        server = subprocess.Popen(["ollama", "serve"], env=env, stdout=log, stderr=log)
+        try:
+            for _ in range(40):
+                if server.poll() is not None:
+                    return False
+                try:
+                    with urllib.request.urlopen(
+                        f"http://{address}/api/version", timeout=1
+                    ):
+                        break
+                except OSError:
+                    time.sleep(0.25)
+            else:
+                return False
+            outcome = subprocess.run(
+                ["ollama", "create", "m10-export", "-f", str(modelfile)],
+                env=env,
+                check=False,
+                timeout=600,
+            )
+            if outcome.returncode:
+                return False
+            manifest_path = (
+                cache / "manifests/registry.ollama.ai/library/m10-export/latest"
+            )
+            manifest = json.loads(manifest_path.read_text())
+            for layer in manifest["layers"]:
+                if layer["mediaType"] != "application/vnd.ollama.image.model":
+                    continue
+                blob = cache / "blobs" / layer["digest"].replace(":", "-")
+                if compatible_gguf(blob):
+                    temporary = gguf.with_suffix(".partial.gguf")
+                    shutil.copyfile(blob, temporary)
+                    temporary.replace(gguf)
+                    return True
+            return False
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+            return False
+        finally:
+            if server.poll() is None:
+                server.terminate()
+                server.wait(timeout=10)
 
 
 def main():
@@ -95,7 +161,11 @@ def main():
             fused.glob("*.safetensors")
         ):
             subprocess.run(command, check=True)
-        if not convert_with_llama_cpp(models, gguf):
+        if convert_with_llama_cpp(models, gguf):
+            print("Used llama.cpp HF converter.", flush=True)
+        elif convert_with_ollama(models, gguf):
+            print("Used isolated local Ollama HF import to produce GGUF.", flush=True)
+        else:
             print("Using dequantized HF fallback.", flush=True)
             backend, target = "transformers", fused
     receipt.write_text(
