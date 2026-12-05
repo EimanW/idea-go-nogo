@@ -229,6 +229,7 @@ def main():
         stream = io.StringIO()
         writer = csv.DictWriter(
             stream,
+            lineterminator="\n",
             fieldnames=[
                 "id",
                 "idea",

@@ -39,7 +39,7 @@ def main():
         ):
             return
     with csv_path.open("w") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["iteration", "split", "loss"])
         writer.writerows(rows)
     import matplotlib
