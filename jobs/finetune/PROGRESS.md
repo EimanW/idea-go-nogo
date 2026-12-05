@@ -1,4 +1,15 @@
-# M10 progress — Section 6 correction in progress
+# ALL DONE — M10 evidence scorer
+
+Selected **Llama 3.2 1B QLoRA v1 checkpoint 200** (validation loss 0.011 before the first near-zero reading). Total completed training time was **73 min 52 s** across v1 and v2.
+
+| Held-out set | Penalized MAE base → tuned | Valid-only MAE base → tuned | JSON validity base → tuned | Verdict agreement base → tuned |
+|---|---:|---:|---:|---:|
+| In-distribution (72 rows) | 5.000 → 0.200 | n/a (0) → 0.130 (69) | 30.6% → 100% | 0% → 80% |
+| OOD (60 rows) | 5.000 → 1.443 | n/a (0) → 1.443 (53) | 26.7% → 100% | 0% → 50% |
+
+V2 OOD MAE was 2.274. V1 missed all seven OOD abstentions and one CPU demo response used an irrelevant citation. These are synthetic draft label results. See [evaluation](results/eval.md) and [container demo](results/container_demo.md).
+
+Branch `feat/m10-finetune` rebased onto `origin/dev` and pushed. [PR #12 against dev](https://github.com/idea-go-nogo-team/idea-go-nogo/pull/12) is open.
 
 Hosted comparison is **pending: no key**. With `GEMINI_API_KEY` already exported, run this from the worktree root to fill the hosted row using Google's published standard paid rates for Gemini 3.5 Flash-Lite.
 
@@ -8,7 +19,7 @@ M10_HOSTED_INPUT_USD_PER_MILLION=0.30 M10_HOSTED_OUTPUT_USD_PER_MILLION=2.50 .ve
 
 Use `M10_HOSTED_MODEL` and its corresponding rates to switch models. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
 
-Current: both runs, all evaluations, and GGUF export are complete. V1 checkpoint 200 won on OOD. The final container responded successfully. Recording the measured demo and preparing the dev PR.
+The GGUF checksum is recorded in `results/export.json`. The container demo, resource measurements, and Kubernetes manifest are committed.
 
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
@@ -22,7 +33,7 @@ Current: both runs, all evaluations, and GGUF export are complete. V1 checkpoint
 - [x] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
 - [x] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
 - [x] README, ADR, AI log, failure example, release-asset weight delivery instructions
-- [ ] Push branch and open PR without merging
+- [x] Push branch and open PR without merging
 
 ## Decisions / missing source
 - Official Section 5.1 level-5 anchors were subsequently supplied by the user and are now implemented; levels 0–4 scale down from them.
@@ -174,3 +185,6 @@ Status: in progress. No model results yet.
 
 - Final measured demo returned HTTP 200 on /health, /ready and two /score requests. The second score matched its draft but used an in-prompt evidence card that did not support it. The demo records the mismatch. Four docker stats samples peaked at 2587.6 MiB and 7.93 CPU cores. Kubernetes requests are 3072 MiB and 4000m CPU; limits are 3584 MiB and 8 cores. YAML parsed and resource values matched the measurements.
 - Final local checks passed: `.venv/bin/ruff check jobs/finetune services/scorer`, `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q` (21 passed), and `git diff --check origin/dev`.
+
+- Ran `git fetch origin`, `git rebase origin/dev` and `git push -u origin feat/m10-finetune`. The first push succeeded with the expected repository-moved warning. Then ran `git remote set-url origin https://github.com/idea-go-nogo-team/idea-go-nogo.git`, fetched, rebased, and retried the push successfully.
+- Opened PR #12 via `gh pr create --repo idea-go-nogo-team/idea-go-nogo --base dev --head feat/m10-finetune --title "feat(m10): evidence-backed QLoRA scorer and CPU deployment" --body-file jobs/finetune/results/eval.md`. No merge was performed.
