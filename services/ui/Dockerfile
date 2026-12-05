@@ -7,13 +7,18 @@ COPY src ./src
 COPY public ./public
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30.5-alpine@sha256:56b8272e43a0525f67aed68d1e0794a712d10e3e45a563e118e9a77c817e6f86
-USER root
-RUN apk upgrade --no-cache
-COPY --from=build --chown=101:0 /app/dist /usr/share/nginx/html
+FROM alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+RUN apk upgrade --no-cache \
+    && apk add --no-cache 'nginx>=1.30.8-r1' gettext-envsubst \
+    && addgroup -S -g 10001 web \
+    && adduser -S -D -H -u 10001 -G web web \
+    && mkdir -p /usr/share/nginx/html \
+    && chown 10001:10001 /usr/share/nginx/html
+COPY --from=build --chown=10001:10001 /app/dist /usr/share/nginx/html
 COPY nginx.conf.template /etc/nginx/app.conf.template
+COPY nginx-main.conf /etc/nginx/platform.conf
 COPY docker-entrypoint.sh /entrypoint.sh
-USER 101
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["nginx", "-c", "/etc/nginx/platform.conf", "-g", "daemon off;"]
