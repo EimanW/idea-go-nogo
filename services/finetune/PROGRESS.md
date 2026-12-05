@@ -52,3 +52,5 @@ Status: in progress. No model results yet.
 - `.venv/bin/python -m pytest services/finetune/tests -q`: 10 passed (0.07s).
 - `.venv/bin/python -m mlx_lm.lora --help > services/finetune/logs/lora_help.log`.
 - Current step: launch self-contained GPU pipeline immediately.
+
+- Pipeline launched at 2026-12-06 02:55:58 PKT with PID 40977: `nohup bash services/finetune/scripts/pipeline.sh > services/finetune/logs/pipeline.log 2>&1 &`
