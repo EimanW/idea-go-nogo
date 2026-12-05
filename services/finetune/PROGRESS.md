@@ -67,3 +67,5 @@ Status: in progress. No model results yet.
 - 2026-12-06T02:59:03.014307+05:00: Xet weight download wrote zero bytes for nearly three minutes; restarted download using HF_HUB_DISABLE_XET=1 (ordinary Hugging Face HTTP). New detached pipeline PID 43534; existing cache preserved.
 - HTTP download fix confirmed: 50 MB model data written shortly after relaunch; no gated-access fallback needed so far.
 - Added actual HTTP container-demo recorder; explicit llama-3 chat format avoids legacy GGUF exports falling back to llama-2 formatting. Model-free tests remain 22/22 passing.
+- Added `results/environment.txt` and pipeline reproduction instructions. HTTP weight download reached 300 MB at 03:00 local.
+- Hardened serving normalizer against null/non-string completion content; 22 tests and Ruff still pass.

@@ -27,6 +27,8 @@ class ScoreRequest(BaseModel):
 
 def normalize(text: str) -> dict | None:
     """Extract first object and normalize finite numeric scores, half-up rounding."""
+    if not isinstance(text, str):
+        return None
     try:
         obj, _ = json.JSONDecoder().raw_decode(text[text.index("{") :])
         if not isinstance(obj, dict) or set(obj) != set(DIMS):

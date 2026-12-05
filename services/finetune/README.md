@@ -53,3 +53,12 @@ See `results/eval.md` for measured results, per-dimension MAE, verdict confusion
 ## Limitations
 
 This is rubric imitation on a small synthetic dataset. Shared signal templates across splits make it easier than real language understanding. Unique cohort titles guarantee prompt disjointness, not semantic independence. The small test set gives noisy rates; the prescribed improvement policy uses test feedback and introduces selection bias. Reasons are not independently graded. No external demand or competition claims were verified. Production integration needs evidence ids, confidence, evaluation on unseen human-authored ideas, and M11's actual gates. The serving normalization step is deliberately separate from strict raw-generation evaluation.
+
+## Autonomous pipeline
+
+```sh
+nohup bash services/finetune/scripts/pipeline.sh > services/finetune/logs/pipeline.log 2>&1 &
+tail -n 30 services/finetune/logs/pipeline.log
+```
+
+The pipeline downloads the selected model, evaluates the base, trains and plots losses, evaluates the adapter, performs at most one required improvement round, selects `results/best_adapter.txt`, fuses/exports, and writes `results/PIPELINE_DONE`. Each stage has timestamped START/DONE/FAILED lines and its own log. HTTP Hugging Face downloads are used because Xet did not make progress on this connection. In tool environments that terminate background process groups, launch with Python `subprocess.Popen(..., start_new_session=True)`; the running PID and local launch time are recorded in PROGRESS.md. `results/environment.txt` captures the installed packages.

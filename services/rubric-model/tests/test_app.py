@@ -30,7 +30,7 @@ def test_invalid(value):
 
 
 def test_broken():
-    for text in ["no json", "{}", "{broken", "[]"]:
+    for text in [None, "no json", "{}", "{broken", "[]"]:
         assert app.normalize(text) is None
 
 
