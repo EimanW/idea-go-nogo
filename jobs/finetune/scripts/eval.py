@@ -1,4 +1,5 @@
 """Base/tuned/hosted scoring with optional human label overrides and resume."""
+
 import argparse
 import csv
 import hashlib
@@ -18,82 +19,127 @@ def apply_labels(rows, path):
     if not path:
         return rows, 0
     with Path(path).open() as f:
-        overrides = {r['id']: r for r in csv.DictReader(f)}
+        overrides = {r["id"]: r for r in csv.DictReader(f)}
     count = 0
     for row in rows:
-        override = overrides.get(row['id'])
-        if not override or override['checked'].lower() not in ('true', '1', 'yes'):
+        override = overrides.get(row["id"])
+        if not override or override["checked"].lower() not in ("true", "1", "yes"):
             continue
-        raw = override['human_score'].strip()
-        value = None if raw.lower() == 'null' else float(raw)
+        raw = override["human_score"].strip()
+        value = None if raw.lower() == "null" else float(raw)
         if value is not None and (not 0 <= value <= 5 or value * 2 % 1):
-            raise ValueError('Human scores must be 0–5 half steps or explicit null')
-        row['label'] = {**row['label'], 'score': value, 'reason': override['human_reason']}
-        row['hand_checked'] = True
+            raise ValueError("Human scores must be 0–5 half steps or explicit null")
+        row["label"] = {
+            **row["label"],
+            "score": value,
+            "reason": override["human_reason"],
+        }
+        row["hand_checked"] = True
         count += 1
     return rows, count
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--model', default='mlx-community/Llama-3.2-1B-Instruct-4bit')
-    p.add_argument('--adapter')
-    p.add_argument('--run-name', required=True)
-    p.add_argument('--labels')
-    p.add_argument('--hosted', action='store_true')
-    p.add_argument('--force', action='store_true')
+    p.add_argument("--model", default="mlx-community/Llama-3.2-1B-Instruct-4bit")
+    p.add_argument("--adapter")
+    p.add_argument("--run-name", required=True)
+    p.add_argument("--labels")
+    p.add_argument("--hosted", action="store_true")
+    p.add_argument("--force", action="store_true")
     args = p.parse_args()
     if Path(args.run_name).name != args.run_name:
-        p.error('Invalid run name')
-    result_path = BASE / f'results/{args.run_name}.json'
+        p.error("Invalid run name")
+    result_path = BASE / f"results/{args.run_name}.json"
     if args.hosted and not provider():
-        result_path.write_text(json.dumps({'status': 'pending: no key', 'model': 'hosted'}) + '\n')
-        print('Hosted evaluation pending: no key', flush=True)
+        result_path.write_text(
+            json.dumps({"status": "pending: no key", "model": "hosted"}) + "\n"
+        )
+        print("Hosted evaluation pending: no key", flush=True)
         return
-    test_path = BASE / 'data/test.jsonl'
+    test_path = BASE / "data/test.jsonl"
     rows = [json.loads(line) for line in test_path.read_text().splitlines()]
     rows, human_count = apply_labels(rows, args.labels)
-    adapter_hash = hashlib.sha256((Path(args.adapter) / 'adapters.safetensors').read_bytes()).hexdigest() if args.adapter else None
-    config = {'model': args.model if not args.hosted else 'hosted', 'adapter': args.adapter,
-              'adapter_sha256': adapter_hash, 'test_sha256': hashlib.sha256(test_path.read_bytes()).hexdigest(),
-              'max_tokens': 220, 'temperature': 0, 'contract': 'dimension-evidence-v1'}
-    raw_path = BASE / f'results/{args.run_name}_generations.jsonl'
+    adapter_hash = (
+        hashlib.sha256(
+            (Path(args.adapter) / "adapters.safetensors").read_bytes()
+        ).hexdigest()
+        if args.adapter
+        else None
+    )
+    config = {
+        "model": args.model if not args.hosted else "hosted",
+        "adapter": args.adapter,
+        "adapter_sha256": adapter_hash,
+        "test_sha256": hashlib.sha256(test_path.read_bytes()).hexdigest(),
+        "max_tokens": 220,
+        "temperature": 0,
+        "contract": "dimension-evidence-v1",
+    }
+    raw_path = BASE / f"results/{args.run_name}_generations.jsonl"
     existing = []
     if not args.force and raw_path.exists():
         existing = [json.loads(line) for line in raw_path.read_text().splitlines()]
-        if len(existing) > len(rows) or any(r['config'] != config or r['id'] != rows[i]['id']
-                                          for i, r in enumerate(existing)):
-            raise SystemExit('Cached generation inputs differ; use a new run name or --force')
+        if len(existing) > len(rows) or any(
+            r["config"] != config or r["id"] != rows[i]["id"]
+            for i, r in enumerate(existing)
+        ):
+            raise SystemExit(
+                "Cached generation inputs differ; use a new run name or --force"
+            )
     if args.force:
-        raw_path.write_text('')
+        raw_path.write_text("")
     if len(existing) < len(rows):
         if not args.hosted:
             from mlx_lm import generate, load
             from mlx_lm.sample_utils import make_sampler
+
             model, tokenizer = load(args.model, adapter_path=args.adapter)
         for i in range(len(existing), len(rows)):
             row = rows[i]
-            messages = row['messages'][:2]
+            messages = row["messages"][:2]
             if args.hosted:
                 output = hosted_generate(messages)
             else:
-                prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+                prompt = tokenizer.apply_chat_template(
+                    messages, tokenize=False, add_generation_prompt=True
+                )
                 start = time.monotonic()
-                text = generate(model, tokenizer, prompt=prompt, max_tokens=220,
-                                sampler=make_sampler(temp=0), verbose=False)
-                output = {'text': text, 'latency_seconds': time.monotonic() - start, 'cost_usd': 0.}
-            record = {'id': row['id'], 'config': config, **output}
-            with raw_path.open('a') as f:
-                f.write(json.dumps(record) + '\n')
+                text = generate(
+                    model,
+                    tokenizer,
+                    prompt=prompt,
+                    max_tokens=220,
+                    sampler=make_sampler(temp=0),
+                    verbose=False,
+                )
+                output = {
+                    "text": text,
+                    "latency_seconds": time.monotonic() - start,
+                    "cost_usd": 0.0,
+                }
+            record = {"id": row["id"], "config": config, **output}
+            with raw_path.open("a") as f:
+                f.write(json.dumps(record) + "\n")
             existing.append(record)
-            valid = extract_json(output['text'], {e['evidence_id'] for e in row['evidence']}, row['dimension'])
-            print(f'{i + 1}/{len(rows)} schema_valid={valid is not None}', flush=True)
+            valid = extract_json(
+                output["text"],
+                {e["evidence_id"] for e in row["evidence"]},
+                row["dimension"],
+            )
+            print(f"{i + 1}/{len(rows)} schema_valid={valid is not None}", flush=True)
     result = metrics(rows, existing)
-    result.update(config=config, hand_checked_labels=human_count, labels=args.labels,
-                  label_status='human-reviewed subset plus drafts' if human_count else 'unreviewed synthetic drafts')
-    result_path.write_text(json.dumps(result, indent=2) + '\n')
+    result.update(
+        config=config,
+        hand_checked_labels=human_count,
+        labels=args.labels,
+        label_status="human-reviewed subset plus drafts"
+        if human_count
+        else "unreviewed synthetic drafts",
+    )
+    result_path.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

@@ -1,104 +1,127 @@
-"""CPU-only serving for the offline M10 rubric model."""
+"""Evidence-backed CPU scorer with validated retry and explicit abstention."""
 
-import json
-import math
+import logging
 import os
 import sys
 import threading
+import urllib.error
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, model_validator
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "finetune"))
-from src.core import DIMS, SYSTEM
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "jobs/finetune"))
+from src.core import Dimension, abstain, extract_json, messages_for
+from src.hosted import generate as hosted_generate
+from src.hosted import provider
 
-app = FastAPI(title="M10 rubric model")
+LOGGER = logging.getLogger("scorer")
 _LOCK = threading.Lock()
 _MODEL = None
+_BACKEND = None
+
+
+def load_model():
+    global _MODEL, _BACKEND
+    path = os.environ.get("MODEL_PATH", "/models/m10-rubric.gguf")
+    if not Path(path).exists():
+        raise FileNotFoundError("Model volume unavailable")
+    _BACKEND = os.environ.get("MODEL_BACKEND", "gguf")
+    if _BACKEND == "gguf":
+        from llama_cpp import Llama
+
+        _MODEL = Llama(
+            model_path=path,
+            n_ctx=2048,
+            n_gpu_layers=0,
+            chat_format=os.environ.get("MODEL_CHAT_FORMAT", "llama-3"),
+            n_threads=int(os.environ.get("MODEL_THREADS", "4")),
+            verbose=False,
+        )
+    elif _BACKEND == "transformers":
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        _MODEL = (
+            AutoTokenizer.from_pretrained(path, local_files_only=True),
+            AutoModelForCausalLM.from_pretrained(
+                path, local_files_only=True, dtype=torch.float32
+            ).eval(),
+        )
+    else:
+        raise ValueError("Unsupported MODEL_BACKEND")
+
+
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        load_model()
+    except (ImportError, OSError, RuntimeError, ValueError):
+        LOGGER.error("Model loading failed; readiness remains false", exc_info=False)
+    yield
+
+
+app = FastAPI(title="M10 evidence scorer", lifespan=lifespan)
 
 
 class ScoreRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    title: str = Field(min_length=1, max_length=300)
-    description: str = Field(min_length=1, max_length=6000)
+    rubric: str
+    idea: dict
+    evidence: list[dict]
     profile: dict
+    dimension: Dimension
 
-
-def normalize(text: str) -> dict | None:
-    """Extract first object and normalize finite numeric scores, half-up rounding."""
-    if not isinstance(text, str):
-        return None
-    try:
-        obj, _ = json.JSONDecoder().raw_decode(text[text.index("{") :])
-        if not isinstance(obj, dict) or set(obj) != set(DIMS):
-            return None
-        result = {}
-        for dim in DIMS:
-            item = obj[dim]
-            if not isinstance(item, dict) or set(item) != {"score", "reason"}:
-                return None
-            score, reason = item["score"], item["reason"]
-            if (
-                isinstance(score, bool)
-                or not isinstance(score, (int, float))
-                or not math.isfinite(score)
-                or not isinstance(reason, str)
-                or not reason.strip()
+    @model_validator(mode="after")
+    def validate_request(self):
+        if self.rubric != f"{self.dimension.value}@v1":
+            raise ValueError("Rubric must match dimension@v1")
+        if not all(
+            isinstance(self.idea.get(k), str) and self.idea[k].strip()
+            for k in ("title", "description")
+        ):
+            raise ValueError("Idea requires title and description")
+        for key in ("hours_per_week", "weeks_available", "team_size", "skills", "goal"):
+            if key not in self.profile:
+                raise ValueError("Missing profile field: " + key)
+        if not isinstance(self.profile["skills"], list) or not all(
+            isinstance(v, str) for v in self.profile["skills"]
+        ):
+            raise ValueError("skills must be a string list")
+        ids = []
+        for card in self.evidence:
+            if not all(
+                isinstance(card.get(k), str) and card[k]
+                for k in ("evidence_id", "quote", "source", "url")
             ):
-                return None
-            result[dim] = {
-                "score": math.floor(min(5.0, max(1.0, score)) * 2 + 0.5) / 2,
-                "reason": reason.strip(),
-            }
-        return result
-    except (ValueError, TypeError, KeyError):
-        return None
+                raise ValueError("Evidence requires evidence_id, quote, source, url")
+            ids.append(card["evidence_id"])
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate evidence ids")
+        return self
 
 
 def generate(messages):
-    global _MODEL
-    path = os.environ.get("MODEL_PATH", "/models/m10-rubric.gguf")
-    if not Path(path).exists():
-        raise HTTPException(503, "Model file unavailable")
-    backend = os.environ.get("MODEL_BACKEND", "gguf")
-    if backend == "gguf":
-        from llama_cpp import Llama
+    if _MODEL is None:
+        raise RuntimeError("Model not loaded")
+    if _BACKEND == "gguf":
+        result = _MODEL.create_chat_completion(
+            messages=messages, temperature=0, max_tokens=220
+        )
+        return result["choices"][0]["message"]["content"]
+    import torch
 
-        if _MODEL is None:
-            _MODEL = Llama(
-                model_path=path,
-                n_ctx=2048,
-                n_gpu_layers=0,
-                chat_format=os.environ.get("MODEL_CHAT_FORMAT", "llama-3"),
-                n_threads=int(os.environ.get("MODEL_THREADS", "4")),
-                verbose=False,
-            )
-        output = _MODEL.create_chat_completion(
-            messages=messages, temperature=0, max_tokens=400
-        )
-        return output["choices"][0]["message"]["content"]
-    if backend == "transformers":
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
-
-        if _MODEL is None:
-            _MODEL = (
-                AutoTokenizer.from_pretrained(path, local_files_only=True),
-                AutoModelForCausalLM.from_pretrained(
-                    path, local_files_only=True, dtype=torch.float32
-                ).eval(),
-            )
-        tokenizer, model = _MODEL
-        inputs = tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, return_tensors="pt", return_dict=True
-        )
-        with torch.inference_mode():
-            output = model.generate(**inputs, max_new_tokens=400, do_sample=False)
-        return tokenizer.decode(
-            output[0, inputs["input_ids"].shape[1] :], skip_special_tokens=True
-        )
-    raise HTTPException(503, "Unsupported model backend")
+    tokenizer, model = _MODEL
+    inputs = tokenizer.apply_chat_template(
+        messages, add_generation_prompt=True, return_tensors="pt", return_dict=True
+    )
+    with torch.inference_mode():
+        output = model.generate(**inputs, max_new_tokens=220, do_sample=False)
+    return tokenizer.decode(
+        output[0, inputs["input_ids"].shape[1] :], skip_special_tokens=True
+    )
 
 
 @app.get("/health")
@@ -108,42 +131,48 @@ def health():
 
 @app.get("/ready")
 def ready():
-    if not Path(os.environ.get("MODEL_PATH", "/models/m10-rubric.gguf")).exists():
-        raise HTTPException(503, "Model file unavailable")
-    return {"status": "ready"}
+    if _MODEL is None:
+        raise HTTPException(503, "Model not loaded")
+    return {"status": "ready", "model": "scorer-lora@v1"}
 
 
 @app.post("/score")
 def score(request: ScoreRequest):
-    messages = [
-        {"role": "system", "content": SYSTEM},
-        {
-            "role": "user",
-            "content": json.dumps(
-                {
-                    "idea": {
-                        "title": request.title,
-                        "description": request.description,
-                    },
-                    "profile": request.profile,
-                },
-                sort_keys=True,
-            ),
-        },
-    ]
+    dimension = request.dimension.value
+    messages = messages_for(request.idea, request.profile, request.evidence, dimension)
+    allowed = {e["evidence_id"] for e in request.evidence}
+    result = None
     with _LOCK:
         for attempt in range(2):
-            text = generate(messages)
-            result = normalize(text)
+            try:
+                text = generate(messages)
+            except (ValueError, RuntimeError, OSError):
+                text = ""
+                LOGGER.warning("local_generation_failed attempt=%s", attempt + 1)
+            result = extract_json(text, allowed, dimension)
             if result is not None:
-                return result
+                break
+            LOGGER.warning("invalid_local_output retry=%s", attempt == 0)
             if attempt == 0:
                 messages += [
                     {"role": "assistant", "content": text or ""},
                     {
                         "role": "user",
-                        "content": "Return only the required six-dimension JSON "
-                        "object. Each dimension needs a numeric score and a short reason.",
+                        "content": "Return JSON with score (0–5 in half steps or null), "
+                        "confidence (0–1), evidence_ids (only supplied ids), and reason. "
+                        "Without supporting evidence return score null and evidence_ids [].",
                     },
                 ]
-    raise HTTPException(422, "Model returned invalid rubric JSON after two attempts")
+        if result is None and provider():
+            LOGGER.warning("fallback=hosted provider=%s", provider())
+            try:
+                result = extract_json(
+                    hosted_generate(messages)["text"], allowed, dimension
+                )
+            except (OSError, ValueError, KeyError, RuntimeError, urllib.error.URLError):
+                # Avoid logging exception bodies, which can contain provider payloads or credentials.
+                LOGGER.warning("hosted_fallback_failed")
+        if result is None:
+            LOGGER.warning("fallback=abstain dimension=%s", dimension)
+            result = abstain()
+    return {**result, "rubric_version": request.rubric, "model": "scorer-lora@v1"}

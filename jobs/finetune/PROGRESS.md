@@ -4,14 +4,14 @@ Current: prior pipeline stopped during baseline; NO TRAINING occurred. Downloade
 
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
-- [ ] 360 evidence-backed single-dimension examples; all six dimensions and 0–5 half-steps; abstentions
-- [ ] Versioned rubrics and rubric-drafted labels; hosted drafting if an environment key exists
-- [ ] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
+- [x] 360 evidence-backed single-dimension examples; all six dimensions and 0–5 half-steps; abstentions
+- [x] Versioned provisional rubrics and rubric-drafted labels; hosted drafting skipped (no key)
+- [x] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
 - [ ] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
 - [ ] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
 - [ ] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
-- [ ] Model-free tests and Ruff clean
-- [ ] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
+- [x] Model-free tests and Ruff clean
+- [x] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
 - [ ] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
 - [ ] README, ADR, AI log, failure example, release-asset weight delivery instructions
 - [ ] Push branch and open PR without merging
@@ -107,3 +107,9 @@ Status: in progress. No model results yet.
 - QLoRA config: rank 8, scale 20, dropout 0, lr 1e-4, 600 iterations, batch 4, 16 layers, prompt masking. Nominal epochs = 600×4/258 = 9.30; improvement 1000 iterations at 5e-5 if needed.
 
 - Corrected pipeline launched 2026-12-06T03:08:20.685507+05:00, detached PID 50568; command `nohup bash jobs/finetune/scripts/pipeline.sh > jobs/finetune/logs/pipeline.log 2>&1 &` (new OS session via Popen).
+
+- Corrected baseline completed at 03:11 local: 72 rows, JSON syntax valid 19.44%, full schema valid 0%, penalized MAE 5.0, within-1 0%, verdict agreement 0%, mean latency 2.192 s. No base outputs satisfy the full evidence-backed contract; report must not portray future improvement as pure scoring-reasoning gain.
+- Training started automatically at 03:11 local with jobs/finetune/config/lora.yaml.
+- `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q`: 17 passed (0.24s).
+- `.venv/bin/ruff check jobs/finetune services/scorer`: passed.
+- Updated service to official single-dimension API; readiness means model loaded; invalid outputs retry then hosted/abstain with logs.

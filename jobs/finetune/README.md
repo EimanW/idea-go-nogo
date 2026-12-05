@@ -1,64 +1,66 @@
-# M10 experimental fine-tuning
+# M10 evidence-backed QLoRA scorer
 
-Offline rubric imitation with Llama 3.2 1B and MLX LoRA on Apple Silicon. See PROGRESS.md for resumable execution state. This benchmark does not supply verified evidence or replace M11 verdict logic.
+Fine-tune Llama-3.2-1B-Instruct-4bit with MLX on Apple Silicon, then serve the fused model on CPU. This is a synthetic rubric-imitation benchmark, not verified market analysis. M11 remains responsible for verdicts.
 
 ## Dataset and rubric
 
-160 deterministic offline examples (seed 4032) cover ten domains: campus tools, edtech, health/fitness, fintech/budgeting, dev tools, productivity, social/community, local business, sustainability, accessibility. Profiles vary skills, 4–20 hours/week, 4–16 weeks, 1–4 teammates, and startup/portfolio/course goals. Each example combines six explicit text signals and a short project description. All output scores are higher-is-better, including weak competition and low risk.
+`make_dataset.py` creates 60 ideas × six dimensions = 360 examples, with one example per (idea, evidence set, dimension). Each idea has three synthetic evidence cards with ids `card_XXXX#cN`, source, quote and URL. Ten domains and varied student profiles are represented. All eleven scores 0–5 in half steps occur in each dimension. Missing supporting evidence produces score null, confidence 0, evidence_ids []. Quotes for supported scores map transparently to integer anchors or an explicit transition between adjacent anchors; draft confidence is 0.7, not calibrated.
 
-`label_rubric(idea, profile)` in `scripts/make_dataset.py` recognizes one phrase in each signal family. Low/middle/high signals map to:
+Versioned rubrics are in `rubrics/<dimension>@v1.md`. **The official Section 5.1 table was not included in the supplied materials or repository. Anchors are provisional and must be reconciled with that table by the reviewer.** Competition and risk are higher-is-better (weak competition and low risk). Evidence is explicitly synthetic; source landing-page URLs do not verify the quotes.
 
-| Dimension | Low / middle / high signal | Raw scores |
-|---|---|---|
-| demand_pain | no interviews / Reddit complaints / twelve pilot requests | 1.5 / 3 / 4.5 |
-| competition | ten apps / three alternatives / no direct campus alternative | 1.5 / 3 / 4.5 |
-| differentiation | generic copy / campus niche / unique offline accessibility | 1.5 / 3 / 4.5 |
-| feasibility | hardware all-in-one / familiar three-feature web app / one public API feature | 1.5 / 2.75 / 4 |
-| risk | payments plus health records / student contacts / anonymous public data | 1.5 / 3 / 4.5 |
-| learning | repeated exercise / testing and deployment / guided new skill | 2 / 3 / 4 |
+The split is by idea: 48 train-pool / 12 test ideas (80/20). Five training-pool ideas are held out for validation, leaving 258 train / 30 valid / 72 test rows. No idea overlaps. Every row includes `hand_checked:false`. `eval/finetune_handcheck.csv` lists all 72 test rows for review; the generator preserves this file unless `--force` is used. The messages follow the prescribed system/user/assistant format; additional metadata is ignored by MLX's chat loader.
 
-Feasibility adds 0.5 for Python skills and a capacity adjustment: -0.5 below 120 team-hours, +0.5 at 480 or more, otherwise zero. Team-hours = hours/week × weeks × team size. Learning adds 0.5 for a portfolio goal. Scores are rounded half-up to 0.5 and clamped to [1,5]. Reasons quote the triggering phrase and relevant profile adjustments. These are transparent synthetic assumptions, not real evidence.
+`label_rubric` drafts all targets. If a provider key is set, `draft_hosted.py` adds a separately cached hosted draft for comparison without claiming human review or silently replacing the transparent target. No hosted key was available in this session.
 
-The domain/quality-stratified split contains 120 training, 15 validation, and 25 test examples. Every split covers all ten domains, with rotating low/middle/high anchors. The manifest records input hashes, domain, and split; stats.md records score distributions. Files use mlx-lm chat JSONL format. No external API labels are used.
+## Run and resume
 
-## Reproduce
-
-Run from the repository root with Python 3.12 on Apple Silicon:
+From repository root, on macOS arm64 with Python 3.12:
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/pip install -r services/finetune/requirements.txt
-.venv/bin/python -c 'import mlx.core as mx; print(mx.default_device())'
-.venv/bin/python services/finetune/scripts/make_dataset.py
-nohup .venv/bin/python -u services/finetune/scripts/eval.py --run-name base_1b > services/finetune/logs/base_1b.log 2>&1 &
-# Poll the log until evaluation finishes before starting training.
-nohup services/finetune/scripts/train.sh > services/finetune/logs/train_1b.log 2>&1 &
-.venv/bin/python services/finetune/scripts/plot_loss.py --log services/finetune/logs/train_1b.log --name 1b
-nohup .venv/bin/python -u services/finetune/scripts/eval.py --adapter services/finetune/adapters/llama1b --run-name tuned_1b > services/finetune/logs/tuned_1b.log 2>&1 &
-.venv/bin/python services/finetune/scripts/report.py
-.venv/bin/ruff check services/finetune services/rubric-model
-.venv/bin/python -m pytest services/finetune services/rubric-model/tests
+.venv/bin/pip install -r jobs/finetune/requirements.txt
+.venv/bin/python jobs/finetune/scripts/make_dataset.py
+.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q
+nohup bash jobs/finetune/scripts/pipeline.sh > jobs/finetune/logs/pipeline.log 2>&1 &
+tail -n 30 jobs/finetune/logs/pipeline.log
 ```
 
-Training starts with 600 iterations, batch 4, learning rate 1e-4, 16 layers, context 1024, prompt masking, seed 4032, validation every 50 steps, checkpoint every 100. Four-bit frozen base weights plus trainable LoRA adapters constitute QLoRA. If memory fails, reduce batch to 2 then layers to 8. At most one improvement round is allowed if MAE reduction is below 20% or strict JSON validity below 90%.
+The pipeline performs base evaluation, QLoRA training, loss extraction/plotting, adapted evaluation, at most one improvement round, hosted comparison or pending row, report, selection and export. Every stage logs timestamped START/DONE/FAILED lines. It writes `results/best_adapter.txt` and `results/PIPELINE_DONE`. Existing valid generations and completed adapters are reused; intermediate checkpoints are not mistaken for completion. For tool environments that kill background process groups, use Python Popen with `start_new_session=True`. Current PID and exact launch time are in PROGRESS.md.
 
-Scripts skip valid existing outputs; `--force` deliberately regenerates them. Training uses a receipt with config/data/adapter hashes, rather than treating an intermediate checkpoint as completion. Evaluation resumes complete per-example JSONL records and rejects mismatched model/data fingerprints. Run names identify experiments. Full commands, adjustments, timing and resumability state are in PROGRESS.md.
+Training config: `config/lora.yaml`. Frozen four-bit base, LoRA rank 8, scale 20, dropout 0, 16 layers, batch 4, learning rate 1e-4, 600 iterations, maximum sequence 1024, seed 4032, prompt masking, validation every 50 steps, checkpoint every 100. Nominal exposure is 9.30 epochs (600×4/258). A required improvement round uses 1000 iterations (15.50 nominal epochs) at 5e-5 if MAE improves less than 20% or schema validity is below 90%. Errors trigger batch 2 then layers 8. Inspect validation loss for overfitting; final adapter selection uses measured held-out results and is explicitly subject to selection bias. The 3B comparison is optional, secondary to the required end-to-end work.
 
-## Evaluation and inference
+## Evaluation and hand checking
 
-See `results/eval.md` for measured results, per-dimension MAE, verdict confusion matrices and three fixed-index base/tuned comparisons. Invalid responses receive MAE 4.0 for all dimensions and count as failed verdict agreement. Validity checks the full contract, not just JSON syntax. Derived portfolio verdicts use weighted scores divided by 5 (not a 1–5 min/max rescale).
+`results/eval.md` contains one comparison table: base 1B, fine-tuned 1B, optional second round and hosted (or pending: no key). Metrics: numeric-label MAE, within 1, JSON syntax validity, full schema validity, share of cited ids that occur in the prompt, mean generation latency and cost per score. Invalid predictions on numeric labels incur error 5; gold abstentions have a separate accuracy metric. No cited ids gives n/a evidence share. Local API cost is zero, excluding electricity/hardware.
 
-`src/scorer.py:score_idea(title, description, profile)` returns the six score/reason objects or None if local weights are absent or generation is invalid. M10_ADAPTER_PATH overrides the selected adapter; M10_MODEL overrides the model. It never implicitly downloads a model. `results/best_model.json` selects the best measured compliant model. CPU deployment lives in `services/rubric-model`, with the same system prompt and a mounted exported model.
+Derived verdicts group six dimensions per idea with weights 15/15/15/25/10/20, weighted sum / 5; GO ≥70, NO-GO <50, otherwise PIVOT. Groups with gold abstention are ineligible; missing/invalid predicted dimensions count as disagreement. This diagnostic does not replace M11 evidence gates.
 
-## Limitations
-
-This is rubric imitation on a small synthetic dataset. Shared signal templates across splits make it easier than real language understanding. Unique cohort titles guarantee prompt disjointness, not semantic independence. The small test set gives noisy rates; the prescribed improvement policy uses test feedback and introduces selection bias. Reasons are not independently graded. No external demand or competition claims were verified. Production integration needs evidence ids, confidence, evaluation on unseen human-authored ideas, and M11's actual gates. The serving normalization step is deliberately separate from strict raw-generation evaluation.
-
-## Autonomous pipeline
+For human review, fill human_score, human_reason and checked=true. Use literal `null` for abstention, not a blank numeric cell. Re-score existing generations without loading the model:
 
 ```sh
-nohup bash services/finetune/scripts/pipeline.sh > services/finetune/logs/pipeline.log 2>&1 &
-tail -n 30 services/finetune/logs/pipeline.log
+.venv/bin/python jobs/finetune/scripts/eval.py --run-name base_1b --labels eval/finetune_handcheck.csv
+.venv/bin/python jobs/finetune/scripts/eval.py --run-name tuned_1b \
+  --adapter jobs/finetune/adapters/llama1b --labels eval/finetune_handcheck.csv
+.venv/bin/python jobs/finetune/scripts/report.py
 ```
 
-The pipeline downloads the selected model, evaluates the base, trains and plots losses, evaluates the adapter, performs at most one required improvement round, selects `results/best_adapter.txt`, fuses/exports, and writes `results/PIPELINE_DONE`. Each stage has timestamped START/DONE/FAILED lines and its own log. HTTP Hugging Face downloads are used because Xet did not make progress on this connection. In tool environments that terminate background process groups, launch with Python `subprocess.Popen(..., start_new_session=True)`; the running PID and local launch time are recorded in PROGRESS.md. `results/environment.txt` captures the installed packages.
+Unchecked rows retain draft labels; metrics record the reviewed count. Hosted evaluation is ready with OPENAI_API_KEY or ANTHROPIC_API_KEY, M10_HOSTED_MODEL, and **explicit current provider prices** M10_HOSTED_INPUT_USD_PER_MILLION / M10_HOSTED_OUTPUT_USD_PER_MILLION. Token usage and configured prices are saved for cost auditing:
+
+```sh
+.venv/bin/python jobs/finetune/scripts/eval.py --hosted --run-name hosted
+```
+
+Never put keys in repository files. The same optional hosted helper powers drafting and serving fallback. The report includes a concrete non-improvement case where one exists and explains observed limitations without inventing causality.
+
+## Export and deployment
+
+`export_model.py` fuses the selected adapter and calls installed MLX's `--dequantize --export-gguf` flags. Weights live under ignored `jobs/finetune/models/` and `adapters/`. If export fails, preserve dequantized HF weights for transformers CPU serving. The separate service is `services/scorer`; its container mounts the model read-only. Weights ship as a **GitHub release asset**, not a Git commit or Docker layer. After reviewing results, package/upload `m10-rubric.gguf` and its SHA256 checksum to the chosen project release; this task does not publish a release automatically.
+
+## Quality and limitations
+
+```sh
+.venv/bin/ruff check jobs/finetune services/scorer
+.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q
+```
+
+Tests never load/download a model. Training uses shared signal families, so disjoint ideas do not guarantee linguistic independence. All labels await human review. Format learning can dominate measured gains over a base model that was not taught this output contract. Source membership is not proof of evidentiary relevance. Tiny synthetic data, uncalibrated confidence, provisional rubric anchors, and test-triggered model selection limit generalization claims. See PROGRESS.md for actual outcomes and unresolved items.

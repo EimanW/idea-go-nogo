@@ -1,19 +1,24 @@
-# M10 CPU rubric service
+# Evidence-backed scorer CPU container
 
-Train on macOS using MLX, fuse/export the best adapter, then serve the GGUF on CPU. The container uses the exact training system prompt imported from the benchmark core. It validates all six dimensions, clamps scores to 1–5, rounds half-up to 0.5, retries malformed generation once, and returns HTTP 422 if both attempts fail. This experimental output has no verified evidence ids and must not be passed directly to production M11 as evidence-backed scores.
+POST `/score` accepts rubric, idea, evidence[], profile and dimension. Returns score (0–5 half-step or null), confidence, evidence_ids, reason, rubric_version and model `scorer-lora@v1`. Outputs are validated through the shared DimensionScore schema plus half-step, evidence-membership and abstention constraints. Invalid generation retries once; then uses a configured hosted provider if available, otherwise abstains. Every fallback is logged. No clamping silently turns invalid scores into valid ones.
 
-From the repository root:
+GET `/health` checks the process. GET `/ready` returns 200 only after the model has loaded; missing weights leave readiness 503. The model loads on startup, and CPU requests are serialized. The API's model identifier versions this scoring service; hosted fallback provenance is recorded in logs.
+
+From repository root, after the pipeline completes:
 
 ```sh
-docker build -f services/rubric-model/Dockerfile -t m10-rubric:local .
-docker run -d --name m10-rubric -p 8001:8000 \
-  -v "$PWD/services/finetune/models:/models:ro" \
-  -e MODEL_PATH=/models/m10-rubric.gguf m10-rubric:local
+docker build -f services/scorer/Dockerfile -t m10-scorer:local .
+docker run -d --name m10-scorer -p 8001:8000 \
+  -v "$PWD/jobs/finetune/models:/models:ro" \
+  -e MODEL_PATH=/models/m10-rubric.gguf m10-scorer:local
 curl --fail http://127.0.0.1:8001/health
+curl --fail http://127.0.0.1:8001/ready
 curl --fail http://127.0.0.1:8001/score -H 'Content-Type: application/json' \
-  -d '{"title":"Campus study planner","description":"Students complained in Reddit threads; three established alternatives exist; focuses on a specific campus niche; one feature uses only a public API; uses anonymous public data only; practices testing and deployment.","profile":{"skills":["Python"],"hours_per_week":12,"weeks_available":8,"team_size":2,"goal":"portfolio"}}'
+  -d '{"rubric":"risk@v1","dimension":"risk","idea":{"title":"Campus room finder","description":"A small public room directory."},"evidence":[{"evidence_id":"card_0001#c0","source":"github","quote":"risk: low exposure with anonymous data","url":"https://github.com/"}],"profile":{"hours_per_week":8,"weeks_available":8,"team_size":1,"skills":["Python"],"goal":"portfolio"}}'
 ```
 
-Or use `docker compose --profile ml up --build rubric-model` with the repository's required Postgres environment variables supplied. The `ml` profile leaves default compose startup unchanged. Weights are mounted read-only and never included in the image. `/health` checks the process; `/ready` checks that the configured model path exists (model loading remains lazy). CPU generation is serialized to bound memory use.
+`docker compose --profile ml up --build scorer` provides an opt-in service (repository Postgres interpolation variables are still required). MODEL_THREADS controls CPU threads; MODEL_CHAT_FORMAT defaults to llama-3. A Qwen fallback must use chatml. MODEL_BACKEND=transformers with MODEL_PATH=/models/fused uses fused HF weights and requires a CPU torch/transformers derivative image. Hosted fallback reads environment keys and explicit token-pricing settings described in jobs/finetune/README.md; no keys are baked into the image.
 
-Tests without a model: `.venv/bin/python -m pytest services/rubric-model/tests` (requires FastAPI and pytest). Set MODEL_THREADS for CPU thread count. The app also supports MODEL_BACKEND=transformers with MODEL_PATH pointing to the exported HF directory; that fallback needs CPU torch and transformers installed in a derivative image.
+Weights ship as a **GitHub release asset** with a checksum, downloaded into the local model volume. They are never committed, added to the Docker build context, or baked into the image. No release asset has been published by this task unless explicitly recorded in PROGRESS.md.
+
+Actual HTTP outputs, CPU/memory measurements and Kubernetes sizing rationale will be recorded in jobs/finetune/results/container_demo.md and this README after the model is exported and served. Do not treat synthetic evidence as externally verified facts or bypass M11's evidence gates.

@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
 WORKDIR /app
 COPY shared/schemas/schemas /app/shared/schemas/schemas
 COPY jobs/finetune/src/core.py /app/jobs/finetune/src/core.py
+COPY jobs/finetune/src/hosted.py /app/jobs/finetune/src/hosted.py
 COPY services/scorer/app.py /app/services/scorer/app.py
 ENV MODEL_PATH=/models/m10-rubric.gguf MODEL_BACKEND=gguf PYTHONDONTWRITEBYTECODE=1
 USER app
