@@ -1,0 +1,50 @@
+services:
+  redis:
+    image: redis:7.4.8-alpine@sha256:7aec734b2bb298a1d769fd8729f13b8514a41bf90fcdd1f38ec52267fbaa8ee6
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+  tools:
+    image: idea-tools:${IMAGE_TAG:?Set IMAGE_TAG to the Git commit SHA}
+    build:
+      context: ../..
+      dockerfile: services/tools/Dockerfile
+    networks: [internal, external]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      TOOLS_CACHE_TTL_SECONDS: ${TOOLS_CACHE_TTL_SECONDS:-300}
+      TOOLS_USE_GITHUB_TOKEN: ${TOOLS_USE_GITHUB_TOKEN:-0}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      TOOLS_STACKEXCHANGE_KEY: ${TOOLS_STACKEXCHANGE_KEY:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  scouts:
+    image: idea-scouts:${IMAGE_TAG:?Set IMAGE_TAG to the Git commit SHA}
+    build:
+      context: ../..
+      dockerfile: services/scouts/Dockerfile
+    networks: [internal]
+    environment:
+      TOOLS_URL: http://tools:8000
+    depends_on:
+      tools:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+networks:
+  internal:
+    internal: true
+  external: {}
