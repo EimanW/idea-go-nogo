@@ -10,6 +10,8 @@
 | OOD | base_1b | 5.000 | n/a (0) | 0.0% | 26.7% | 0.0% | n/a | 2.345 | 0.00000000 | 0.0% |
 | In-distribution | tuned_1b | 0.200 | 0.130 (69) | 95.7% | 100.0% | 98.6% | 98.8% | 0.859 | 0.00000000 | 80.0% |
 | OOD | tuned_1b | 1.443 | 1.443 (53) | 49.1% | 100.0% | 100.0% | 100.0% | 0.766 | 0.00000000 | 50.0% |
+| In-distribution | tuned_1b_v2 | 1.807 | 1.807 (70) | 44.3% | 100.0% | 100.0% | 100.0% | 0.857 | 0.00000000 | 50.0% |
+| OOD | tuned_1b_v2 | 2.274 | 2.274 (53) | 20.8% | 100.0% | 100.0% | 100.0% | 0.708 | 0.00000000 | 25.0% |
 | In-distribution | hosted | pending: no key | — | — | — | — | — | — | — | — |
 
 V1 checkpoint 200 had validation loss 0.011. The first loss ≤0.005 was at iteration 250.
@@ -74,7 +76,33 @@ Abstention accuracy: 0.0%; eligible verdict ideas: 4; invalid predicted verdicts
 | PIVOT | 0 | 2 | 0 |
 | NO-GO | 0 | 1 | 0 |
 
+## tuned_1b_v2
+
+Per-dimension MAE: {"demand_pain": 1.7727272727272727, "competition": 1.625, "differentiation": 1.7083333333333333, "feasibility": 1.7916666666666667, "risk": 1.875, "learning": 2.090909090909091}
+
+Abstention accuracy: 0.0%; eligible verdict ideas: 10; invalid predicted verdicts: 0.
+
+| Gold / predicted | GO | PIVOT | NO-GO |
+|---|---:|---:|---:|
+| GO | 0 | 0 | 0 |
+| PIVOT | 0 | 0 | 5 |
+| NO-GO | 0 | 0 | 5 |
+
+## tuned_1b_v2_ood
+
+Per-dimension MAE: {"demand_pain": 2.2, "competition": 1.65, "differentiation": 2.25, "feasibility": 2.6666666666666665, "risk": 2.388888888888889, "learning": 2.8}
+
+Abstention accuracy: 0.0%; eligible verdict ideas: 4; invalid predicted verdicts: 0.
+
+| Gold / predicted | GO | PIVOT | NO-GO |
+|---|---:|---:|---:|
+| GO | 0 | 0 | 1 |
+| PIVOT | 0 | 0 | 2 |
+| NO-GO | 0 | 0 | 1 |
+
 ![Training and validation loss](loss_1b.png)
+
+![Training and validation loss](loss_1b_v2.png)
 
 ## Concrete OOD failure or non-improvement case
 

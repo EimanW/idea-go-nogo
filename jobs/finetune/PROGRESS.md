@@ -8,16 +8,16 @@ M10_HOSTED_INPUT_USD_PER_MILLION=0.30 M10_HOSTED_OUTPUT_USD_PER_MILLION=2.50 .ve
 
 Use `M10_HOSTED_MODEL` and its corresponding rates to switch models. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
 
-Current: v1, both baselines, and the v1 OOD evaluation are complete. V2 training is running in detached pipeline PID 2600. Final model selection, the measured container demo, and the dev PR are pending.
+Current: both runs, all evaluations, and GGUF export are complete. V1 checkpoint 200 won on OOD. The final container responded successfully. Recording the measured demo and preparing the dev PR.
 
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
 - [x] 360 evidence-backed single-dimension examples; all six dimensions and 0–5 half-steps; abstentions
 - [x] Versioned official-anchor rubrics and rubric-drafted labels; hosted drafting skipped (no key)
 - [x] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
-- [ ] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
+- [x] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
 - [x] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
-- [ ] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
+- [x] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
 - [x] Model-free tests and Ruff clean
 - [x] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
 - [ ] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
@@ -169,3 +169,5 @@ Status: in progress. No model results yet.
 - V2 training completed at 04:35:13 local, 300 iterations in 1745.9 seconds (29 min 06 s). Final validation loss 0.081, with a low of 0.079 at iteration 200. Total completed training time across v1 and v2: 4431.7 seconds (73 min 52 s).
 - Verified v2's 288 train/validation row IDs match the original train/valid roster. No held-out idea IDs or full evidence quotes overlap with v2 training/validation. Both v2 evaluations are next.
 - Skipped the optional 3B comparison. The 1B 600-iteration run alone took about 45 minutes, and this session prioritized the requested diversified 1B trial.
+
+- V2 evaluation finished. Its penalized MAE was 1.807 in-distribution and 2.274 OOD. V1 checkpoint 200 won with 0.200 and 1.443 respectively. Both OOD runs missed all seven expected abstentions. The selected GGUF matched its checksum, and PIPELINE_DONE was written at 04:37:03 local.
