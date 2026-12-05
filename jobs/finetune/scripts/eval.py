@@ -4,6 +4,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -12,7 +13,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
 from src.core import extract_json, metrics
 from src.hosted import generate as hosted_generate
-from src.hosted import provider
+from src.hosted import model_name, provider
 
 
 def apply_labels(rows, path):
@@ -76,6 +77,14 @@ def main():
         "temperature": 0,
         "contract": "dimension-evidence-v1",
     }
+    if args.hosted:
+        selected = provider()
+        config.update(
+            hosted_provider=selected,
+            hosted_model=model_name(selected),
+            input_price=float(os.environ["M10_HOSTED_INPUT_USD_PER_MILLION"]),
+            output_price=float(os.environ["M10_HOSTED_OUTPUT_USD_PER_MILLION"]),
+        )
     raw_path = BASE / f"results/{args.run_name}_generations.jsonl"
     existing = []
     if not args.force and raw_path.exists():

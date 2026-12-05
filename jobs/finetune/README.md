@@ -44,7 +44,7 @@ For human review, fill human_score, human_reason and checked=true. Use literal `
 .venv/bin/python jobs/finetune/scripts/report.py
 ```
 
-Unchecked rows retain draft labels; metrics record the reviewed count. Hosted evaluation is ready with OPENAI_API_KEY or ANTHROPIC_API_KEY, M10_HOSTED_MODEL, and **explicit current provider prices** M10_HOSTED_INPUT_USD_PER_MILLION / M10_HOSTED_OUTPUT_USD_PER_MILLION. Token usage and configured prices are saved for cost auditing:
+Unchecked rows retain draft labels; metrics record the reviewed count. Hosted evaluation is ready with GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY, M10_HOSTED_MODEL, and **explicit current provider prices** M10_HOSTED_INPUT_USD_PER_MILLION / M10_HOSTED_OUTPUT_USD_PER_MILLION. Gemini defaults to gemini-3.5-flash-lite and takes precedence when its key is set. The copyable Gemini command is at the top of PROGRESS.md. Token usage and configured prices are saved for cost auditing:
 
 ```sh
 .venv/bin/python jobs/finetune/scripts/eval.py --hosted --run-name hosted

@@ -108,6 +108,7 @@ def test_no_valid_only_mae():
 
 def test_human_override(tmp_path):
     import csv
+
     from scripts.eval import apply_labels
 
     rows = build()["test"][:1]
