@@ -41,6 +41,10 @@ class SQLAlchemyGatewayRepository:
         with self._session_factory() as session:
             return session.get(User, user_id)
 
+    def get_user_by_email(self, email: str) -> User | None:
+        with self._session_factory() as session:
+            return session.scalar(select(User).where(User.email == email))
+
     def get_profile(self, user_id: str) -> ProfileSnapshot | None:
         with self._session_factory() as session:
             row = session.get(Profile, user_id)
@@ -152,6 +156,38 @@ class SQLAlchemyGatewayRepository:
             session.flush()
         return run
 
+    def get_owned_run(self, run_id: str, user_id: str) -> Run | None:
+        with self._session_factory() as session:
+            return session.scalar(
+                select(Run).where(Run.id == run_id, Run.user_id == user_id)
+            )
+
+    def set_run_result(
+        self, run_id: str, status: str, result: dict[str, object] | None
+    ) -> Run:
+        with self._session_factory.begin() as session:
+            run = session.get(Run, run_id, with_for_update=True)
+            if run is None:
+                raise LookupError(f"Run {run_id} was not found")
+            run.status = status
+            run.result = result
+            session.flush()
+        return run
+
+    def get_owned_idea(self, idea_id: str, user_id: str) -> Idea | None:
+        with self._session_factory() as session:
+            return session.scalar(
+                select(Idea).where(Idea.id == idea_id, Idea.user_id == user_id)
+            )
+
+    def list_ideas(self, user_id: str) -> list[Idea]:
+        with self._session_factory() as session:
+            return list(
+                session.scalars(
+                    select(Idea).where(Idea.user_id == user_id).order_by(Idea.created_at)
+                )
+            )
+
     def create_approval(self, run_id: str, action: str, decision: str) -> Approval:
         with self._session_factory.begin() as session:
             approval = Approval(run_id=run_id, action=action, decision=decision)
@@ -180,4 +216,14 @@ class SQLAlchemyGatewayRepository:
                     .where(IdeaVersion.idea_id == idea_id)
                     .order_by(IdeaVersion.version)
                 )
+            )
+
+    def get_latest_verdict(self, idea_id: str) -> VerdictRecord | None:
+        with self._session_factory() as session:
+            return session.scalar(
+                select(VerdictRecord)
+                .join(IdeaVersion, VerdictRecord.version_id == IdeaVersion.id)
+                .where(IdeaVersion.idea_id == idea_id)
+                .order_by(IdeaVersion.version.desc())
+                .limit(1)
             )
