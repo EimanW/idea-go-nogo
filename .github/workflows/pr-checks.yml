@@ -41,3 +41,26 @@ jobs:
         run: mypy services/gateway
       - name: Tests
         run: pytest services/gateway -q
+
+  ui-tests:
+    name: ui-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: services/ui/package-lock.json
+      - name: Install dependencies
+        working-directory: services/ui
+        run: npm ci
+      - name: Lint
+        working-directory: services/ui
+        run: npm run lint
+      - name: Tests
+        working-directory: services/ui
+        run: npm test
+      - name: Build
+        working-directory: services/ui
+        run: npm run build

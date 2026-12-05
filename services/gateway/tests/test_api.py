@@ -413,6 +413,19 @@ def test_validate_uses_canned_worked_example_and_metrics(
     assert verdict["score"] == 70.5
     assert verdict["verdict"] == "GO"
     assert verdict["stability"] == "BORDERLINE"
+    evidence = {item["evidence_id"]: item for item in verdict["evidence"]}
+    cited_ids = {
+        evidence_id
+        for score in verdict["scores"]
+        for evidence_id in score["evidence_ids"]
+    }
+    assert cited_ids == set(evidence)
+    assert all(item["url"].startswith("https://") for item in evidence.values())
+    assert {item["source"] for item in evidence.values()} == {
+        "Hacker News",
+        "GitHub",
+        "Product Hunt",
+    }
     assert metrics.status_code == 200
     assert "gateway_requests_total" in metrics.text
     assert "gateway_request_duration_seconds" in metrics.text
