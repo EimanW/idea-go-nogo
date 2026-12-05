@@ -1,6 +1,14 @@
 # M10 progress — Section 6 correction in progress
 
-Current: prior pipeline stopped during baseline; NO TRAINING occurred. Downloaded Llama weights are reusable. Prior six-dimensional experiment is superseded.
+Hosted comparison is **pending: no key**. With `GEMINI_API_KEY` already exported, run this from the worktree root to fill the hosted row using Google's published standard paid rates for Gemini 3.5 Flash-Lite.
+
+```sh
+M10_HOSTED_INPUT_USD_PER_MILLION=0.30 M10_HOSTED_OUTPUT_USD_PER_MILLION=2.50 .venv/bin/python jobs/finetune/scripts/eval.py --hosted --run-name hosted && .venv/bin/python jobs/finetune/scripts/report.py
+```
+
+Use `M10_HOSTED_MODEL` and its corresponding rates to switch models. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
+
+Current: official-anchor Llama 1B run in progress. The earlier experiments have been superseded.
 
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
@@ -124,3 +132,8 @@ Status: in progress. No model results yet.
 - Official-anchor pipeline launched 2026-12-06T03:14:22.640755+05:00, detached PID 55209. Same nohup command with start_new_session=True; dataset/model downloads reuse validated cache.
 - Removed provisional wording from active README, ADR and report generator after official anchors arrived. Historical log entries describe the superseded state only.
 - Added valid-only MAE denominator and explicit n/a handling; added model-free tests for valid-only math and human CSV overrides. 19 tests pass; Ruff clean.
+- Follow-up: the final Ruff invocation found one local-import spacing issue in the new human-label test; `ruff check jobs/finetune services/scorer --fix` corrected it and now passes.
+- Official-anchor baseline completed with 72 outputs, 30.56% JSON validity, 0% schema validity, penalized MAE 5.0, and valid-only MAE n/a (0 scores).
+- `git fetch origin` succeeded and fetched protected `origin/dev`. The upstream dev tip is already an ancestor. Rebase after pipeline artifact commits.
+- Added Gemini REST support, incl. thought-token cost and separate cached model/provider configuration. Hosted result remains pending. No credentials used.
+- Started detached `docker build -f services/scorer/Dockerfile -t m10-scorer:local .` (PID 93906; logs/scorer_build.log).
