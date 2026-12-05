@@ -25,7 +25,7 @@ def main():
         rows = [json.loads(line) for line in path.read_text().splitlines()]
         for row in rows:
             if row["id"] not in cache:
-                output = generate(row["messages"][:2])
+                output = generate(row["messages"][:2], require_pricing=False)
                 cache[row["id"]] = {"id": row["id"], **output}
                 with cache_path.open("a") as f:
                     f.write(json.dumps(cache[row["id"]]) + "\n")

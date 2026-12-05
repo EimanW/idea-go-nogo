@@ -26,13 +26,17 @@ def model_name(selected):
     return os.environ.get("M10_HOSTED_MODEL", DEFAULT_MODELS[selected])
 
 
-def generate(messages):
+def generate(messages, *, require_pricing=True):
     selected = provider()
     if not selected:
         raise RuntimeError("No hosted API key")
-    # Explicit prices avoid silently assuming stale provider rates.
-    input_price = float(os.environ["M10_HOSTED_INPUT_USD_PER_MILLION"])
-    output_price = float(os.environ["M10_HOSTED_OUTPUT_USD_PER_MILLION"])
+    input_rate = os.environ.get("M10_HOSTED_INPUT_USD_PER_MILLION")
+    output_rate = os.environ.get("M10_HOSTED_OUTPUT_USD_PER_MILLION")
+    pricing = None
+    if input_rate is not None and output_rate is not None:
+        pricing = {"input": float(input_rate), "output": float(output_rate)}
+    elif require_pricing:
+        raise ValueError("Set input and output token prices for hosted evaluation")
     start = time.monotonic()
     model = model_name(selected)
     if selected == "openai":
@@ -102,8 +106,13 @@ def generate(messages):
     return {
         "text": text,
         "latency_seconds": time.monotonic() - start,
-        "cost_usd": (input_tokens * input_price + output_tokens * output_price) / 1e6,
+        "cost_usd": (
+            input_tokens * pricing["input"] + output_tokens * pricing["output"]
+        )
+        / 1e6
+        if pricing
+        else None,
         "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens},
-        "pricing_usd_per_million": {"input": input_price, "output": output_price},
+        "pricing_usd_per_million": pricing,
         "model": model,
     }

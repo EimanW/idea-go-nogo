@@ -167,7 +167,9 @@ def score(request: ScoreRequest):
             LOGGER.warning("fallback=hosted provider=%s", provider())
             try:
                 result = extract_json(
-                    hosted_generate(messages)["text"], allowed, dimension
+                    hosted_generate(messages, require_pricing=False)["text"],
+                    allowed,
+                    dimension,
                 )
             except (OSError, ValueError, KeyError, RuntimeError, urllib.error.URLError):
                 # Avoid logging exception bodies, which can contain provider payloads or credentials.

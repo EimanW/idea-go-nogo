@@ -87,7 +87,9 @@ def test_hosted_fallback(monkeypatch, caplog):
     monkeypatch.setattr(app, "generate", lambda messages: "bad")
     monkeypatch.setattr(app, "provider", lambda: "openai")
     monkeypatch.setattr(
-        app, "hosted_generate", lambda messages: {"text": json.dumps(output())}
+        app,
+        "hosted_generate",
+        lambda messages, **kwargs: {"text": json.dumps(output())},
     )
     assert app.score(request())["score"] == 4
     assert "fallback=hosted" in caplog.text
