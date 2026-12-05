@@ -150,3 +150,4 @@ Status: in progress. No model results yet.
 - OOD pipeline launched 2026-12-06T03:59:47.278278+05:00 as detached PID 2600; pipeline_ood.log; M10_WAIT_FOR_V1_PID=57536.
 - CPU image `m10-scorer:local` built successfully. The import smoke test ran under the image's non-root user.
 - OOD and v2 dataset generation completed. `.venv/bin/python -m pytest jobs/finetune/tests services/scorer/tests -q` passed 21 tests. Targeted test paths exclude the ignored converter's vendor tests.
+- Launched detached demo waiter PID 4126. It runs `bash jobs/finetune/scripts/serve_demo.sh` after the OOD pipeline writes PIPELINE_DONE, checks actual model readiness, and records HTTP responses, docker stats and Kubernetes sizing. See logs/serve_demo.log.
