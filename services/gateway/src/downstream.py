@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+import re
 from threading import Condition
 from typing import Protocol
 
@@ -368,10 +369,18 @@ class FakeOrchestratorClient:
         )
 
     def start_validate(
-        self, run_id: str, user_id: str, idea_id: str, idea_text: str
+        self,
+        run_id: str,
+        user_id: str,
+        idea_id: str,
+        idea_text: str,
+        *,
+        title: str = "",
     ) -> dict[str, object]:
-        normalized_text = idea_text.casefold()
-        if "thin" in normalized_text or "niche" in normalized_text:
+        normalized_text = f"{title} {idea_text}".casefold()
+        if re.search(r"\b(?:huge|platform)\b", normalized_text):
+            verdict = _feasibility_no_go(idea_id, 1, run_id)
+        elif re.search(r"\b(?:thin|niche)\b", normalized_text):
             verdict = canned_verdict(idea_id, 1).model_copy(
                 update={
                     "run_id": run_id,
@@ -395,9 +404,7 @@ class FakeOrchestratorClient:
                     "sensitivity": Sensitivity(runs=0, flipped=False, flips=[]),
                 }
             )
-        elif "huge" in normalized_text or "platform" in normalized_text:
-            verdict = _feasibility_no_go(idea_id, 1, run_id)
-        elif "pivot" in normalized_text:
+        elif re.search(r"\bpivot\b", normalized_text):
             verdict = _pivot_verdict(idea_id, 1, run_id)
         else:
             verdict = canned_verdict(idea_id, 1).model_copy(
