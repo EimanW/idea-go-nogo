@@ -9,8 +9,8 @@ Status: in progress. No model results yet.
 - [ ] 5. Tuned evaluation (one improvement round if needed)
 - [ ] 6. Optional larger model decision
 - [ ] 7. Report, README, ADR, usage log
-- [ ] 8. Inference wrapper
-- [ ] 9. Tests and lint
+- [x] 8. Inference wrapper
+- [x] 9. Tests and lint
 - [ ] 10. Push and PR
 
 ## Decisions
@@ -28,9 +28,9 @@ Status: in progress. No model results yet.
 ## Updated specification (2026-12-06)
 - Primary is now Llama-3.2-1B-Instruct-4bit QLoRA; no 0.5B training/evaluation was run. Optional 3B only after required work.
 - [ ] Export fused dequantized model / GGUF (HF CPU fallback if export fails)
-- [ ] CPU rubric-model service, Dockerfile, README, normalization tests
+- [x] CPU rubric-model service, Dockerfile, README, normalization tests
 - [ ] Build/run container; health and two score demos
-- [ ] Compose ml profile and GGUF ignore rule
+- [x] Compose ml profile and GGUF ignore rule
 - New services/rubric-model and docker-compose edits explicitly authorized.
 - Initial nohup pip process exited with its shell before starting; relaunched with shell wait so tool session keeps it alive.
 - User authorized fallback to Qwen2.5-1.5B if Llama download is gated; Docker is installed and daemon responds (29.8.0), so no launch fallback needed.
@@ -54,3 +54,12 @@ Status: in progress. No model results yet.
 - Current step: launch self-contained GPU pipeline immediately.
 
 - Pipeline launched at 2026-12-06 02:55:58 PKT with PID 40977: `nohup bash services/finetune/scripts/pipeline.sh > services/finetune/logs/pipeline.log 2>&1 &`
+
+- Detached relaunch 2026-12-06T02:56:12.548521+05:00, PID 41299: Python Popen of `nohup bash services/finetune/scripts/pipeline.sh` with start_new_session=True. Plain shell nohup was terminated by command-session cleanup; a new OS session isolates the pipeline.
+
+- `.venv/bin/ruff check services/finetune services/rubric-model --fix --unsafe-fixes`, followed by manual subprocess-check and conditional fixes; formatter applied. Reviewed changes: dict literals and unused lint suppressions only, no rubric changes.
+- `.venv/bin/ruff check services/finetune services/rubric-model`: all checks passed.
+- `.venv/bin/python -m pytest services/finetune services/rubric-model/tests -q`: 22 passed in 0.17s. First combined test invocation preceded FastAPI installation and failed collection; installed FastAPI and reran successfully.
+- `.venv/bin/mypy --ignore-missing-imports --follow-imports skip services/finetune/src/core.py services/finetune/src/scorer.py`: success after adding typed benchmark results/cache.
+- Pinned direct requirements to installed versions using importlib.metadata.version.
+- Verified detached pipeline PID 41299 has parent PID 1; model download in progress.
