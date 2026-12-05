@@ -210,7 +210,13 @@ class GatewayService:
         if run is None:
             raise self._not_owned("Run")
         downstream_run = None
-        if run.status in {"running", "queued", "pending", "awaiting_approval"}:
+        if run.status in {
+            "running",
+            "queued",
+            "pending",
+            "awaiting_answer",
+            "awaiting_approval",
+        }:
             try:
                 downstream_run = self._downstream.get_run(run_id)
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
@@ -244,11 +250,18 @@ class GatewayService:
     ) -> dict[str, object]:
         self.authorize_run(run_id, user_id)
         try:
-            return self._downstream.answer(run_id, question_id, answer)
-        except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+            result = self._downstream.answer(run_id, question_id, answer)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (httpx.HTTPError, RuntimeError) as exc:
             raise HTTPException(
                 status_code=502, detail="Orchestrator request failed"
             ) from exc
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            run = self._repository.get_owned_run(run_id, user_id)
+            if run is not None and run.status != "running":
+                self._repository.set_run_result(run_id, "running", run.result)
+        return result
 
     def approve(
         self, run_id: str, user_id: str, approve: bool

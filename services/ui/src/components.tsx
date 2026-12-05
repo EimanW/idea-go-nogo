@@ -14,6 +14,21 @@ const GATES = ["evidence", "feasibility", "risk", "duplicate"] as const;
 const titleCase = (value: string) =>
   value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
+function formatEventValue(key: string, value: unknown): string {
+  if (key === "result" && typeof value === "object" && value !== null) {
+    if ("ideas" in value && Array.isArray(value.ideas)) {
+      return `${value.ideas.length} ideas`;
+    }
+    if ("verdict" in value && typeof value.verdict === "string") {
+      return value.verdict;
+    }
+  }
+  if (typeof value === "object" && value !== null) {
+    return JSON.stringify(value) ?? "";
+  }
+  return String(value);
+}
+
 export function VerdictCard({
   verdict,
   ideaTitle,
@@ -43,7 +58,11 @@ export function VerdictCard({
           </h2>
         </div>
         <div className="verdict-summary">
-          {!isInsufficient && <span className={`stability stability-${verdict.stability.toLowerCase()}`}>{verdict.stability}</span>}
+          {!isInsufficient && verdict.scores.length > 0 && gatesPass && (
+            <span className={`stability stability-${verdict.stability.toLowerCase()}`}>
+              {verdict.stability}
+            </span>
+          )}
           <span>Version {verdict.version}</span>
         </div>
       </header>
@@ -246,7 +265,7 @@ export function LiveRunPanel({
           <li key={`${event.ts}-${index}`}>
             <span className={`event-dot event-${event.type}`} />
             <div><strong>{titleCase(event.type)} · {event.agent}</strong>
-              <small>{Object.entries(event.detail).map(([key, value]) => `${titleCase(key)}: ${String(value)}`).join(" · ")}</small>
+              <small>{Object.entries(event.detail).map(([key, value]) => `${titleCase(key)}: ${formatEventValue(key, value)}`).join(" · ")}</small>
             </div>
             <span>${event.cost_usd_total.toFixed(2)}</span>
           </li>

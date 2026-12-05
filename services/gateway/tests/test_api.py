@@ -1,6 +1,8 @@
-import json
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
+import json
+from time import monotonic, sleep
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -378,12 +380,11 @@ def test_discover_validate_events_and_approval(
         ]
 
     assert discover.status_code == 200
-    assert waiting.json()["status"] == "awaiting_approval"
+    assert waiting.json()["status"] == "running"
     assert [event["type"] for event in events] == [
         "agent_started",
         "tool_call",
         "tool_call",
-        "question",
         "spend",
         "spend",
         "approval_needed",
@@ -395,6 +396,87 @@ def test_discover_validate_events_and_approval(
     assert approval.json()["accepted"] is True
     assert repository.approvals[0].decision == "approved"
     assert len(downstream.forwarded) == 1
+
+
+def test_validate_stream_waits_for_answer_then_approval(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    _, downstream, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "clarifier@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        response = client.post(
+            "/validate",
+            headers=headers,
+            json={"idea_text": "A student learning planner"},
+        )
+        run_id = response.json()["run_id"]
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            stream_future = executor.submit(
+                client.get, f"/runs/{run_id}/events", headers=headers
+            )
+            deadline = monotonic() + 5
+            while monotonic() < deadline:
+                run = downstream.get_run(run_id)
+                if run is not None and run["status"] == "awaiting_answer":
+                    break
+                sleep(0.01)
+            else:
+                pytest.fail("validation stream did not wait for an answer")
+
+            waiting = client.get(f"/runs/{run_id}", headers=headers)
+            assert waiting.json()["status"] == "awaiting_answer"
+            answer = client.post(
+                f"/runs/{run_id}/answer",
+                headers=headers,
+                json={"question_id": "q1", "answer": "Students in introductory courses"},
+            )
+            assert answer.status_code == 200
+            assert answer.json()["accepted"] is True
+
+            deadline = monotonic() + 5
+            while monotonic() < deadline:
+                run = downstream.get_run(run_id)
+                if run is not None and run["status"] == "awaiting_approval":
+                    break
+                sleep(0.01)
+            else:
+                pytest.fail("validation stream did not reach approval after the answer")
+
+            assert not stream_future.done()
+            approval_waiting = client.get(f"/runs/{run_id}", headers=headers)
+            assert approval_waiting.json()["status"] == "awaiting_approval"
+            approval = client.post(
+                f"/runs/{run_id}/approve",
+                headers=headers,
+                json={"approve": True},
+            )
+            assert approval.status_code == 200
+            stream_response = stream_future.result(timeout=5)
+
+    events = [
+        json.loads(line.removeprefix("data: "))
+        for line in stream_response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert [event["type"] for event in events] == [
+        "agent_started",
+        "tool_call",
+        "tool_call",
+        "question",
+        "spend",
+        "spend",
+        "approval_needed",
+        "done",
+    ]
+    assert events[3]["detail"]["question_id"] == "q1"
+    assert events[4]["type"] == "spend"
+    assert events[6]["detail"]["budget"] == 0.25
+    assert events[-1]["detail"]["status"] == "completed"
+    assert events[-1]["detail"]["result"]["verdict"] == "GO"
 
 
 def test_discover_persists_four_ranked_ideas_and_verdicts(
@@ -555,19 +637,13 @@ def test_ideas_challenge_whatif_and_compare(
         headers = auth_header(token)
         user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
         client.put("/profile", headers=headers, json=profile_body(user_id))
-        first = client.post(
+        client.post(
             "/validate",
             headers=headers,
             json={"idea_text": "Study planner", "title": "Planner"},
         )
-        first_run = first.json()["run_id"]
         idea_id = next(
             idea["id"] for idea in client.get("/ideas", headers=headers).json()
-        )
-        client.post(
-            f"/runs/{first_run}/answer",
-            headers=headers,
-            json={"question_id": "q1", "answer": "Students"},
         )
         challenge = client.post(
             f"/ideas/{idea_id}/challenge",

@@ -70,6 +70,19 @@ describe("VerdictCard", () => {
     expect(screen.queryByText(/3\.5 \/ 5/)).not.toBeInTheDocument();
   });
 
+  it("hides stability for a gate failure without scores", () => {
+    const verdict = makeVerdict("NO-GO");
+    verdict.score = null;
+    verdict.confidence = null;
+    verdict.scores = [];
+    verdict.gates.feasibility = "fail";
+    verdict.gate_reasons = { feasibility: "Needs 400h, you have 240h." };
+    render(<VerdictCard verdict={verdict} />);
+    expect(screen.queryByText("STABLE")).not.toBeInTheDocument();
+    expect(screen.queryByText("BORDERLINE")).not.toBeInTheDocument();
+    expect(screen.getByText("Needs 400h, you have 240h.")).toBeInTheDocument();
+  });
+
   it("applies a suggested stable-go score through its callback", async () => {
     const user = userEvent.setup();
     const onWhatIf = vi.fn();
@@ -180,5 +193,45 @@ describe("LiveRunPanel", () => {
     expect(screen.getByText("Tool Call · scout")).toBeInTheDocument();
     expect(screen.getAllByText("$0.03")).toHaveLength(2);
     expect(screen.getByText(/Running cost:/)).toBeInTheDocument();
+  });
+
+  it("summarizes object-valued results in the done event", () => {
+    const event: StreamEvent = {
+      type: "done",
+      agent: "orchestrator",
+      detail: {
+        status: "completed",
+        result: { ideas: [{ id: "1" }, { id: "2" }, { id: "3" }, { id: "4" }] },
+      },
+      cost_usd_total: 0.03,
+      ts: "2026-01-01T00:00:03Z",
+    };
+    render(<LiveRunPanel runId="run-1" status="completed" events={[event]} />);
+    expect(screen.getByText(/Result: 4 ideas/)).toBeInTheDocument();
+    expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
+  });
+
+  it("renders a question and submits the answer without changing the run", async () => {
+    const user = userEvent.setup();
+    const question: StreamEvent = {
+      type: "question",
+      agent: "clarifier",
+      detail: { question_id: "q1", question: "Who is this for?" },
+      cost_usd_total: 0,
+      ts: "2026-01-01T00:00:00Z",
+    };
+    const onAnswer = vi.fn();
+    render(
+      <LiveRunPanel
+        runId="run-1"
+        status="Awaiting answer"
+        events={[question]}
+        question={question}
+        onAnswer={onAnswer}
+      />,
+    );
+    await user.type(screen.getByLabelText("Who is this for?"), "New students");
+    await user.click(screen.getByRole("button", { name: "Send answer" }));
+    expect(onAnswer).toHaveBeenCalledWith("q1", "New students");
   });
 });
