@@ -1,0 +1,41 @@
+[
+  {
+    "source": "hackernews",
+    "query": "project management",
+    "mode": "ask"
+  },
+  {
+    "source": "hackernews",
+    "query": "developer tools",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "startup analytics",
+    "mode": "show"
+  },
+  {
+    "source": "github",
+    "query": "project management"
+  },
+  {
+    "source": "github",
+    "query": "developer tools"
+  },
+  {
+    "source": "github",
+    "query": "startup analytics"
+  },
+  {
+    "source": "stackexchange",
+    "query": "project management"
+  },
+  {
+    "source": "stackexchange",
+    "query": "developer tools"
+  },
+  {
+    "source": "stackexchange",
+    "query": "startup analytics"
+  }
+]
