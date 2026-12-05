@@ -54,6 +54,11 @@ def main():
         p.error("Invalid run name")
     result_path = BASE / f"results/{args.run_name}.json"
     if args.hosted and not provider():
+        if result_path.exists() and "overall_mae" in json.loads(
+            result_path.read_text()
+        ):
+            print("No hosted key. Preserving the completed hosted result.", flush=True)
+            return
         result_path.write_text(
             json.dumps({"status": "pending: no key", "model": "hosted"}) + "\n"
         )

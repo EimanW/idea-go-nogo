@@ -77,6 +77,11 @@ NOISE = [
 
 def main():
     rng = random.Random(5143)
+    lookup = {}
+    for split_name in ("train", "valid"):
+        for line in (BASE / f"data/{split_name}.jsonl").read_text().splitlines():
+            row = json.loads(line)
+            lookup[(row["idea_id"], row["dimension"])] = row["label"]
     for split in ("train", "valid"):
         rows = [
             json.loads(line)
@@ -141,9 +146,4 @@ def main():
 
 
 if __name__ == "__main__":
-    lookup = {}
-    for split_name in ("train", "valid"):
-        for line in (BASE / f"data/{split_name}.jsonl").read_text().splitlines():
-            row = json.loads(line)
-            lookup[(row["idea_id"], row["dimension"])] = row["label"]
     main()
