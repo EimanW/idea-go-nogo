@@ -1,0 +1,50 @@
+[
+  {
+    "time": 1796513886.042604,
+    "BlockIO": "0B / 0B",
+    "CPUPerc": "792.98%",
+    "Container": "m10-scorer",
+    "ID": "c657112a0dbf",
+    "MemPerc": "32.62%",
+    "MemUsage": "2.527GiB / 7.748GiB",
+    "Name": "m10-scorer",
+    "NetIO": "9.39kB / 4.82kB",
+    "PIDs": "16"
+  },
+  {
+    "time": 1796513888.060042,
+    "BlockIO": "0B / 0B",
+    "CPUPerc": "405.03%",
+    "Container": "m10-scorer",
+    "ID": "c657112a0dbf",
+    "MemPerc": "32.62%",
+    "MemUsage": "2.527GiB / 7.748GiB",
+    "Name": "m10-scorer",
+    "NetIO": "11.3kB / 5.53kB",
+    "PIDs": "16"
+  },
+  {
+    "time": 1796513890.058319,
+    "BlockIO": "0B / 0B",
+    "CPUPerc": "755.96%",
+    "Container": "m10-scorer",
+    "ID": "c657112a0dbf",
+    "MemPerc": "32.61%",
+    "MemUsage": "2.527GiB / 7.748GiB",
+    "Name": "m10-scorer",
+    "NetIO": "11.3kB / 5.53kB",
+    "PIDs": "12"
+  },
+  {
+    "time": 1796513892.0559318,
+    "BlockIO": "0B / 0B",
+    "CPUPerc": "205.39%",
+    "Container": "m10-scorer",
+    "ID": "c657112a0dbf",
+    "MemPerc": "32.61%",
+    "MemUsage": "2.527GiB / 7.748GiB",
+    "Name": "m10-scorer",
+    "NetIO": "11.5kB / 6.11kB",
+    "PIDs": "12"
+  }
+]

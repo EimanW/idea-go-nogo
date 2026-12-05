@@ -1,0 +1,70 @@
+# Measured by docker stats during two requests; see jobs/finetune/results/container_resources.json.
+# Peak 2587.6 MiB, 7.93 CPU cores; memory request +15%, limit +35%, CPU request half peak.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scorer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: scorer
+  template:
+    metadata:
+      labels:
+        app: scorer
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: scorer
+          image: m10-scorer:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MODEL_PATH
+              value: /models/m10-rubric.gguf
+            - name: MODEL_THREADS
+              value: "4"
+          resources:
+            requests:
+              cpu: "4000m"
+              memory: "3072Mi"
+            limits:
+              cpu: "8"
+              memory: "3584Mi"
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+          volumeMounts:
+            - name: model
+              mountPath: /models
+              readOnly: true
+      volumes:
+        - name: model
+          persistentVolumeClaim:
+            claimName: scorer-model
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scorer
+spec:
+  selector:
+    app: scorer
+  ports:
+    - port: 8000
+      targetPort: 8000

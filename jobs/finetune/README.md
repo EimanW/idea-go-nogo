@@ -52,6 +52,10 @@ Unchecked rows retain draft labels; metrics record the reviewed count. Hosted ev
 
 Never put keys in repository files. The same optional hosted helper powers drafting and serving fallback. The report includes a concrete non-improvement case where one exists and explains observed limitations without inventing causality.
 
+## Measured results
+
+Llama 3.2 1B v1 checkpoint 200 won on OOD penalized MAE (1.443 versus v2's 2.274). The same checkpoint achieved 0.200 in-distribution. The base scored 5.000 on both sets under the invalid-output penalty, with zero eligible responses for valid-only MAE. The tuned valid-only MAEs were 0.130 in-distribution and 1.443 OOD. It missed 7 of 7 OOD abstention cases. One CPU demo also returned a score with a valid but irrelevant citation. The report and demo show the underlying generations and evidence for review.
+
 ## Export and deployment
 
 `export_model.py` fuses the selected adapter and calls installed MLX's `--dequantize --export-gguf` flags. Weights live under ignored `jobs/finetune/models/` and `adapters/`. If export fails, preserve dequantized HF weights for transformers CPU serving. The separate service is `services/scorer`; its container mounts the model read-only. Weights ship as a **GitHub release asset**, not a Git commit or Docker layer. Follow the scorer README to package the F16 GGUF as split release assets and verify its checksum after reassembly.

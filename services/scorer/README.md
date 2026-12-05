@@ -51,3 +51,7 @@ tar -xzf jobs/finetune/models/converter/llama_cpp_python-0.3.16.tar.gz -C jobs/f
 ```
 
 When the llama.cpp conversion environment is unavailable and Ollama is installed locally, export can also use its [local Safetensors import](https://docs.ollama.com/import). It starts a temporary loopback server with a separate cache inside the ignored model directory. The serving container still uses llama-cpp-python.
+
+## Measured resources
+
+Docker stats captured 4 samples during two actual scoring requests: peak **2587.6 MiB**, **7.93 CPU cores**. Kubernetes requests 3072 MiB / 4000m CPU and limits 3584 MiB / 8 CPU cores. Memory allowances are 15%/35% above the measured peak; CPU request is half observed peak rounded up, limit is full peak rounded up. This short serialized workload is a starting point, not a concurrent-load capacity study. Re-measure on the target architecture. Populate the scorer-model PVC from the release asset before deploying; publish/tag the image for a remote cluster. Raw samples are in container_stats.json.

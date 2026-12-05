@@ -222,6 +222,11 @@ def main():
                     "status": status,
                     "elapsed_seconds": time.monotonic() - start,
                     "response": body,
+                    "draft_label": row["label"],
+                    "citations_match_draft": set(body.get("evidence_ids", []))
+                    == set(row["label"]["evidence_ids"])
+                    if status == 200 and isinstance(body, dict)
+                    else None,
                 }
             )
             print(f"Score response HTTP {status}", flush=True)
@@ -236,7 +241,8 @@ def main():
     lines = [
         "# CPU container demonstration",
         "",
-        "Actual HTTP responses and docker stats; read-only mounted weights.",
+        "Actual HTTP responses and docker stats with read-only mounted weights.",
+        "A citation can appear in the prompt without supporting the score. The draft comparison flags mismatches.",
         "",
         "Measured resources:\n```json\n" + json.dumps(resources, indent=2) + "\n```",
         "",

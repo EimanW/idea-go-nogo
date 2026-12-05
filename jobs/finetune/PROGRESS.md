@@ -20,8 +20,8 @@ Current: both runs, all evaluations, and GGUF export are complete. V1 checkpoint
 - [x] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
 - [x] Model-free tests and Ruff clean
 - [x] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
-- [ ] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
-- [ ] README, ADR, AI log, failure example, release-asset weight delivery instructions
+- [x] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
+- [x] README, ADR, AI log, failure example, release-asset weight delivery instructions
 - [ ] Push branch and open PR without merging
 
 ## Decisions / missing source
@@ -171,3 +171,6 @@ Status: in progress. No model results yet.
 - Skipped the optional 3B comparison. The 1B 600-iteration run alone took about 45 minutes, and this session prioritized the requested diversified 1B trial.
 
 - V2 evaluation finished. Its penalized MAE was 1.807 in-distribution and 2.274 OOD. V1 checkpoint 200 won with 0.200 and 1.443 respectively. Both OOD runs missed all seven expected abstentions. The selected GGUF matched its checksum, and PIPELINE_DONE was written at 04:37:03 local.
+
+- Final measured demo returned HTTP 200 on /health, /ready and two /score requests. The second score matched its draft but used an in-prompt evidence card that did not support it. The demo records the mismatch. Four docker stats samples peaked at 2587.6 MiB and 7.93 CPU cores. Kubernetes requests are 3072 MiB and 4000m CPU; limits are 3584 MiB and 8 cores. YAML parsed and resource values matched the measurements.
+- Final local checks passed: `.venv/bin/ruff check jobs/finetune services/scorer`, `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q` (21 passed), and `git diff --check origin/dev`.
