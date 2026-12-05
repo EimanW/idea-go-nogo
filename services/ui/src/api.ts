@@ -1,4 +1,4 @@
-import type { ChallengeResult, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
+import type { ChallengeResult, Dimension, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
 
 declare global {
   interface Window {
@@ -17,6 +17,27 @@ export class ApiError extends Error {
   }
 }
 
+function getErrorMessage(detail: unknown): string | undefined {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail.flatMap((item) => {
+      if (typeof item !== "object" || item === null || !("msg" in item)) return [];
+      const message = item.msg;
+      if (typeof message !== "string") return [];
+      const location =
+        "loc" in item && Array.isArray(item.loc)
+          ? item.loc.filter((part: unknown) => part !== "body").map(String).join(".")
+          : "";
+      return [location ? `${location}: ${message}` : message];
+    });
+    if (messages.length > 0) return messages.join("; ");
+  }
+  if (typeof detail === "object" && detail !== null) {
+    return JSON.stringify(detail);
+  }
+  return undefined;
+}
+
 export async function request<T>(
   path: string,
   token?: string,
@@ -30,7 +51,7 @@ export async function request<T>(
     let message = `Request failed (${response.status})`;
     try {
       const body = (await response.json()) as { detail?: unknown };
-      if (typeof body.detail === "string") message = body.detail;
+      message = getErrorMessage(body.detail) ?? message;
     } catch {
       // Keep the HTTP status message when an error response is not JSON.
     }
@@ -95,7 +116,7 @@ export const api = {
       idea_b: { id: string; verdict: string | null };
       dimensions: Record<string, { a: number | null; b: number | null }>;
     }>(`/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`, token),
-  whatif: (token: string, ideaId: string, dimension: string, new_score: number) =>
+  whatif: (token: string, ideaId: string, dimension: Dimension, new_score: number) =>
     request<{ idea_id: string; version: number; verdict: Verdict }>(
       `/ideas/${encodeURIComponent(ideaId)}/whatif`,
       token,

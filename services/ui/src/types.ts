@@ -98,6 +98,8 @@ export interface StreamEvent {
 export interface ChallengeResult {
   accepted: boolean;
   reason: string;
+  version?: number;
+  verdict?: Verdict;
   dimension?: Dimension;
   score_before?: number;
   score_after?: number;

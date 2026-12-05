@@ -290,12 +290,65 @@ class GatewayService:
     ) -> dict[str, object]:
         if self._repository.get_owned_idea(idea_id, user_id) is None:
             raise self._not_owned("Idea")
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            latest = self._repository.get_latest_verdict(idea_id)
+            if latest is not None and not self._downstream.has_idea_verdict(idea_id):
+                try:
+                    self._downstream.register_idea_verdict(
+                        idea_id, Verdict.model_validate(latest.payload)
+                    )
+                except ValidationError as exc:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="Stored verdict is invalid",
+                    ) from exc
         try:
-            return self._downstream.challenge(idea_id, claim_id)
+            result = self._downstream.challenge(idea_id, claim_id)
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             raise HTTPException(
                 status_code=502, detail="Orchestrator request failed"
             ) from exc
+        if (
+            isinstance(self._downstream, FakeOrchestratorClient)
+            and result.get("accepted") is True
+        ):
+            raw_verdict = result.get("verdict")
+            version_value = result.get("version")
+            if not isinstance(raw_verdict, dict) or not isinstance(version_value, int):
+                raise HTTPException(
+                    status_code=502,
+                    detail="Fake challenge returned an invalid verdict",
+                )
+            try:
+                verdict = Verdict.model_validate(raw_verdict)
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Fake challenge returned an invalid verdict",
+                ) from exc
+            versions = self._repository.get_idea_versions(idea_id)
+            if not versions or version_value != versions[-1].version + 1:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Fake challenge returned an invalid version",
+                )
+            version = self._repository.create_idea_version(
+                idea_id, version_value, versions[-1].text
+            )
+            self._repository.save_verdict(
+                version.id,
+                verdict.verdict,
+                verdict.score,
+                verdict.confidence,
+                verdict.model_dump(mode="json"),
+                verdict.scores,
+            )
+            return {
+                **result,
+                "version": version_value,
+                "verdict": verdict.model_dump(mode="json"),
+            }
+        return result
 
     def whatif(
         self,
