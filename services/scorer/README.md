@@ -22,3 +22,16 @@ curl --fail http://127.0.0.1:8001/score -H 'Content-Type: application/json' \
 Weights ship as a **GitHub release asset** with a checksum, downloaded into the local model volume. They are never committed, added to the Docker build context, or baked into the image. No release asset has been published by this task unless explicitly recorded in PROGRESS.md.
 
 Actual HTTP outputs, CPU/memory measurements and Kubernetes sizing rationale will be recorded in jobs/finetune/results/container_demo.md and this README after the model is exported and served. Do not treat synthetic evidence as externally verified facts or bypass M11's evidence gates.
+
+## Reproducing Llama 3 GGUF conversion
+
+MLX's native exporter can write legacy tokenizer metadata for Llama 3.2. The export step checks for BPE merges and tries the llama.cpp converter from the pinned llama-cpp-python source distribution when needed. Run these from the worktree root to prepare it. This isolated environment is for CPU conversion.
+
+```sh
+python3.12 -m venv jobs/finetune/models/converter/.venv
+jobs/finetune/models/converter/.venv/bin/pip install \
+  torch==2.15.0 transformers==5.26.0 gguf sentencepiece protobuf mistral-common
+.venv/bin/pip download --no-deps -d jobs/finetune/models/converter llama-cpp-python==0.3.16
+tar -xzf jobs/finetune/models/converter/llama_cpp_python-0.3.16.tar.gz -C jobs/finetune/models/converter
+.venv/bin/python jobs/finetune/scripts/export_model.py --force
+```
