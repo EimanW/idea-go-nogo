@@ -151,3 +151,4 @@ Status: in progress. No model results yet.
 - CPU image `m10-scorer:local` built successfully. The import smoke test ran under the image's non-root user.
 - OOD and v2 dataset generation completed. `.venv/bin/python -m pytest jobs/finetune/tests services/scorer/tests -q` passed 21 tests. Targeted test paths exclude the ignored converter's vendor tests.
 - Launched detached demo waiter PID 4126. It runs `bash jobs/finetune/scripts/serve_demo.sh` after the OOD pipeline writes PIPELINE_DONE, checks actual model readiness, and records HTTP responses, docker stats and Kubernetes sizing. See logs/serve_demo.log.
+- V1 completed all 600 iterations. The updated pipeline validated the receipt and reused the run. Retired paused parent PID 55209 after its child exited. The saved 200-step checkpoint is verified in results/v1_checkpoint.json, with training loss CSV/PNG retained.

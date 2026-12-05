@@ -1,0 +1,8 @@
+{
+  "iteration": 200,
+  "validation_loss": 0.011,
+  "first_near_zero_iteration": 250,
+  "threshold": 0.005,
+  "checkpoint": "0000200_adapters.safetensors",
+  "adapter": "jobs/finetune/adapters/llama1b_v1_selected"
+}
