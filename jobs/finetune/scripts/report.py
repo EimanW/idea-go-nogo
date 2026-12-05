@@ -108,19 +108,17 @@ def main():
         ),
         "",
         (
-            (
-                f"V1 penalized MAE changes from {v1_id['overall_mae']:.3f} in-distribution to "
-                f"{v1_ood['overall_mae']:.3f} OOD. V1 OOD schema validity is "
-                f"{number(v1_ood['schema_valid_rate'], True)}, and abstention accuracy is "
-                f"{number(v1_ood['abstention_accuracy'], True)}."
-            ),
-            "",
-            (
-                "The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic "
-                "generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors "
-                "on the original training and validation ideas. OOD rows are excluded from training. "
-                "The OOD set is also used for model selection, so its numbers are descriptive."
-            ),
+            f"V1 penalized MAE changes from {v1_id['overall_mae']:.3f} in-distribution to "
+            f"{v1_ood['overall_mae']:.3f} OOD. V1 OOD schema validity is "
+            f"{number(v1_ood['schema_valid_rate'], True)}, and abstention accuracy is "
+            f"{number(v1_ood['abstention_accuracy'], True)}."
+        ),
+        "",
+        (
+            "The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic "
+            "generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors "
+            "on the original training and validation ideas. OOD rows are excluded from training. "
+            "The OOD set is also used for model selection, so its numbers are descriptive."
         ),
         "",
         (

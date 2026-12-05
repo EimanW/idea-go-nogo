@@ -159,3 +159,4 @@ Status: in progress. No model results yet.
 - Ran hosted eval without credentials and recorded `pending: no key`. Committed the comparison before v2 finishes so the results survive interruptions.
 - V2 started at about 04:06 local, 300 iterations at learning rate 5e-5. Initial validation loss 1.996. Final selection waits for v2 OOD.
 - Normalized generated CSV line endings after `git diff --check origin/dev` flagged CRLF. Difference check is now clean.
+- Smoke-running report.py caught a nested tuple in the new explanatory paragraphs. Flattened the strings and regenerated the actual report successfully.

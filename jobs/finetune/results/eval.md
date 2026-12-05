@@ -18,6 +18,8 @@ Best local adapter by OOD penalized MAE: `jobs/finetune/adapters/llama1b_v1_sele
 
 The selected adapter's penalized MAE is 0.200 in-distribution and 1.443 OOD. Its valid-only MAE is 0.130 in-distribution and 1.443 OOD. OOD has 60 rows across ten unseen domains with paraphrased and conflicting evidence and unsupported dimensions.
 
+V1 penalized MAE changes from 0.200 in-distribution to 1.443 OOD. V1 OOD schema validity is 100.0%, and abstention accuracy is 0.0%.
+
 The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors on the original training and validation ideas. OOD rows are excluded from training. The OOD set is also used for model selection, so its numbers are descriptive.
 
 MAE uses numeric draft labels; invalid or unsupported predictions incur error 5. Valid-only MAE excludes invalid responses and predicted abstentions and reports its denominator; n/a means zero eligible outputs. Gold abstentions are excluded from MAE and scored separately for abstention accuracy. Real-id share is micro-averaged over all cited ids, including malformed predictions; no citations means n/a, not 100%. JSON syntax and full schema validity are distinct. Latency excludes model loading. Local API cost is zero; this excludes electricity/hardware.
@@ -79,6 +81,8 @@ Abstention accuracy: 0.0%; eligible verdict ideas: 4; invalid predicted verdicts
 `ood_0009:learning` — Shelf-stable batch notebook; gold score None. Base error 5.0, tuned error 5.0 (abstentions use 0/5 for this illustration).
 
 This case illustrates an OOD error or a tie in which fine-tuning provided no scoring improvement. The training set is small and uses repeated signal language; learning the output format does not guarantee correct interpolation of every rubric level. This is an interpretation of the observed error, not a proven causal attribution.
+
+The model scored 4.0 using card_a009#c2. The draft abstains because the prompt has no evidence supporting the learning score.
 
 Prompt:
 ```text
