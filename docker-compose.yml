@@ -27,6 +27,20 @@ services:
       timeout: 3s
       retries: 10
 
+  rubric-model:
+    profiles: ["ml"]
+    build:
+      context: .
+      dockerfile: services/rubric-model/Dockerfile
+    environment:
+      MODEL_PATH: /models/m10-rubric.gguf
+      MODEL_BACKEND: gguf
+      MODEL_THREADS: "4"
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./services/finetune/models:/models:ro
+
 volumes:
   postgres_data:
   redis_data:

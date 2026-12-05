@@ -1,0 +1,12 @@
+**
+!services/
+!services/rubric-model/
+!services/rubric-model/requirements.txt
+!services/rubric-model/app.py
+!services/finetune/
+!services/finetune/src/
+!services/finetune/src/core.py
+!shared/
+!shared/schemas/
+!shared/schemas/schemas/
+!shared/schemas/schemas/**
