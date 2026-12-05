@@ -32,7 +32,7 @@ def main():
         )
         print(reason, flush=True)
         snapshot_download(model)
-    config_path = BASE / "lora_config.yaml"
+    config_path = BASE / "config/lora.yaml"
     config = yaml.safe_load(config_path.read_text())
     config["model"] = model
     config_path.write_text(yaml.safe_dump(config, sort_keys=False))

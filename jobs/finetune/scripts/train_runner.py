@@ -52,7 +52,7 @@ def main():
         else:
             config["num_layers"] = 8
         path.write_text(yaml.safe_dump(config, sort_keys=False))
-        progress = Path("services/finetune/PROGRESS.md")
+        progress = Path("jobs/finetune/PROGRESS.md")
         with progress.open("a") as f:
             f.write(
                 f"\n- Training exit {outcome.returncode}; retry with batch={config['batch_size']}, "

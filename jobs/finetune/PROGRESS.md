@@ -1,3 +1,29 @@
+# M10 progress — Section 6 correction in progress
+
+Current: prior pipeline stopped during baseline; NO TRAINING occurred. Downloaded Llama weights are reusable. Prior six-dimensional experiment is superseded.
+
+## Definition of Done (official Section 6 override)
+- [x] Python 3.12 / MLX GPU setup; Llama 1B download
+- [ ] 360 evidence-backed single-dimension examples; all six dimensions and 0–5 half-steps; abstentions
+- [ ] Versioned rubrics and rubric-drafted labels; hosted drafting if an environment key exists
+- [ ] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
+- [ ] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
+- [ ] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
+- [ ] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
+- [ ] Model-free tests and Ruff clean
+- [ ] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
+- [ ] Actual container health/score demos and docker stats; measured k8s/scorer.yaml resources
+- [ ] README, ADR, AI log, failure example, release-asset weight delivery instructions
+- [ ] Push branch and open PR without merging
+
+## Decisions / missing source
+- Official Section 5.1 table is not present in this repository or supplied text. Use explicit provisional higher-is-better 0–5 anchors consistent with the supplied dimension meanings; flag exact table reconciliation for human review, never claim verbatim conformity.
+- All evidence is synthetic, clearly identified as such; URLs are plausible source landing pages and are not evidence of verified claims.
+- User explicitly authorized jobs/finetune, rubrics, eval, services/scorer and k8s edits.
+- 60 ideas × 6 dimensions = 360 examples; 48 training-pool ideas / 12 test ideas; 5 of 48 reserved for validation, leaving 43 actual training ideas.
+- All labels remain hand_checked=false until a human reviews the CSV; machine drafting is not human validation.
+
+## Earlier execution history (superseded specification)
 # M10 progress
 
 Status: in progress. No model results yet.
@@ -69,3 +95,13 @@ Status: in progress. No model results yet.
 - Added actual HTTP container-demo recorder; explicit llama-3 chat format avoids legacy GGUF exports falling back to llama-2 formatting. Model-free tests remain 22/22 passing.
 - Added `results/environment.txt` and pipeline reproduction instructions. HTTP weight download reached 300 MB at 03:00 local.
 - Hardened serving normalizer against null/non-string completion content; 22 tests and Ruff still pass.
+
+## Section 6 implementation commands
+- Stopped pipeline process group 43534 during old base eval (5/25 complete); no training ran. Stopped obsolete rubric-model image build.
+- Moved training/data/scripts to jobs/finetune; service files to services/scorer. Archived old partial baseline under results/superseded-six-dimension.
+- Checked only presence of API keys: OPENAI_API_KEY=false, ANTHROPIC_API_KEY=false. No secrets printed.
+- `.venv/bin/python jobs/finetune/scripts/make_dataset.py`: 258 train, 30 valid, 72 test rows; all 360 hand_checked=false.
+- `.venv/bin/python -m pytest jobs/finetune/tests -q`: 8 passed in 0.07s, including idea disjointness, all 11 score levels in each dimension, evidence validation and abstention.
+- `bash -n jobs/finetune/scripts/pipeline.sh`: passed.
+- `.venv/bin/ruff check jobs/finetune --fix --unsafe-fixes --output-format concise`: passed after mechanical fixes.
+- QLoRA config: rank 8, scale 20, dropout 0, lr 1e-4, 600 iterations, batch 4, 16 layers, prompt masking. Nominal epochs = 600×4/258 = 9.30; improvement 1000 iterations at 5e-5 if needed.

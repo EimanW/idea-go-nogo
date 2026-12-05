@@ -2,7 +2,7 @@
 # Run from any working directory. Individual Python stages validate cached outputs.
 set -Eeuo pipefail
 cd "$(dirname "$0")/../../.."
-BASE=services/finetune
+BASE=jobs/finetune
 PY="$PWD/.venv/bin/python"
 export PYTHONUNBUFFERED=1 HF_HUB_DISABLE_PROGRESS_BARS=1 HF_HUB_DISABLE_XET=1
 STEP=initialization
@@ -18,8 +18,9 @@ mkdir -p "$BASE/logs" "$BASE/results" "$BASE/models"
 stamp "PIPELINE START pid=$$"
 run dataset "$PY" "$BASE/scripts/make_dataset.py"
 # Download the requested model; only a gated/auth failure triggers the authorized fallback.
+run hosted_drafts "$PY" "$BASE/scripts/draft_hosted.py"
 run model_download "$PY" "$BASE/scripts/prepare_model.py"
-MODEL=$("$PY" -c 'import json; print(json.load(open("services/finetune/results/model_selection.json"))["model"])')
+MODEL=$("$PY" -c 'import json; print(json.load(open("jobs/finetune/results/model_selection.json"))["model"])')
 run base_1b "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --run-name base_1b
 run train_1b bash "$BASE/scripts/train.sh"
 run loss_1b "$PY" "$BASE/scripts/plot_loss.py" --log "$BASE/logs/train_1b.log" --name 1b
@@ -29,28 +30,29 @@ NEEDS=$("$PY" - <<'PY'
 import json
 from pathlib import Path
 import yaml
-p=Path('services/finetune')
+p=Path('jobs/finetune')
 b=json.loads((p/'results/base_1b.json').read_text())
 t=json.loads((p/'results/tuned_1b.json').read_text())
-need=t['overall_mae'] > .8*b['overall_mae'] or t['json_valid_rate'] < .9
+need=t['overall_mae'] > .8*b['overall_mae'] or t['schema_valid_rate'] < .9
 if need:
- c=yaml.safe_load((p/'lora_config.yaml').read_text())
- c.update(iters=1000, learning_rate=5e-5, adapter_path='services/finetune/adapters/llama1b_v2')
- (p/'lora_config_v2.yaml').write_text(yaml.safe_dump(c, sort_keys=False))
+ c=yaml.safe_load((p/'config/lora.yaml').read_text())
+ c.update(iters=1000, learning_rate=5e-5, adapter_path='jobs/finetune/adapters/llama1b_v2')
+ (p/'config/lora_v2.yaml').write_text(yaml.safe_dump(c, sort_keys=False))
 print('yes' if need else 'no')
 PY
 )
 if [[ "$NEEDS" == yes ]]; then
-  run train_1b_v2 bash "$BASE/scripts/train.sh" "$BASE/lora_config_v2.yaml"
+  run train_1b_v2 bash "$BASE/scripts/train.sh" "$BASE/config/lora_v2.yaml"
   run loss_1b_v2 "$PY" "$BASE/scripts/plot_loss.py" --log "$BASE/logs/train_1b_v2.log" --name 1b_v2
   run tuned_1b_v2 "$PY" "$BASE/scripts/eval.py" --model "$MODEL" --adapter "$BASE/adapters/llama1b_v2" --run-name tuned_1b_v2
 fi
+run hosted_eval "$PY" "$BASE/scripts/eval.py" --hosted --run-name hosted
 run report "$PY" "$BASE/scripts/report.py"
 STEP=best_adapter
 "$PY" - <<'PY'
 import json
 from pathlib import Path
-p=Path('services/finetune/results')
+p=Path('jobs/finetune/results')
 best=json.loads((p/'best_model.json').read_text())
 (p/'best_adapter.txt').write_text(best['adapter']+'\n')
 PY
@@ -60,7 +62,7 @@ STEP=completion
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-p=Path('services/finetune/results')
+p=Path('jobs/finetune/results')
 best=json.loads((p/'best_model.json').read_text())
 r=json.loads((p/(best['run']+'.json')).read_text())
 b=json.loads((p/'base_1b.json').read_text())

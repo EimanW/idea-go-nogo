@@ -1,0 +1,68 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE))
+from scripts.make_dataset import build, label_rubric
+from src.core import DIMS, extract_json, metrics, validate_prediction
+
+
+def test_dataset():
+    splits = build()
+    assert splits == build()
+    seen_ideas = set()
+    all_rows = []
+    for split, count in [('train', 258), ('valid', 30), ('test', 72)]:
+        rows = [json.loads(s) for s in (BASE / f'data/{split}.jsonl').read_text().splitlines()]
+        assert len(rows) == count
+        idea_ids = {r['idea_id'] for r in rows}
+        assert not idea_ids & seen_ideas
+        seen_ideas |= idea_ids
+        all_rows += rows
+        for row in rows:
+            assert row['hand_checked'] is False
+            assert 2 <= len(row['evidence']) <= 5
+            assert row['messages'][0]['content'] == f"Score the idea on {row['dimension']} using rubric {row['dimension']}@v1. Reply with JSON only."
+            label = json.loads(row['messages'][2]['content'])
+            assert label == row['label'] == label_rubric(row['idea'], row['profile'], row['evidence'], row['dimension'])
+            validate_prediction(label, {e['evidence_id'] for e in row['evidence']}, row['dimension'])
+    for dim in DIMS:
+        assert {r['label']['score'] for r in all_rows if r['dimension'] == dim and r['label']['score'] is not None} == {i / 2 for i in range(11)}
+    assert any(r['label']['score'] is None for r in all_rows)
+
+
+def test_extractor():
+    obj = {'score': 0., 'confidence': .7, 'evidence_ids': ['card_0001#c0'], 'reason': 'contains } brace'}
+    good = json.dumps(obj)
+    assert extract_json('```json\n' + good + '\n```', {'card_0001#c0'}, 'risk') == obj
+    assert extract_json(good, set(), 'risk') is None
+    for bad in ['broken', '{}', good[:-1]]:
+        assert extract_json(bad, {'card_0001#c0'}, 'risk') is None
+    obj.update(score=None, evidence_ids=[])
+    assert extract_json(json.dumps(obj), set(), 'risk') == obj
+
+
+@pytest.mark.parametrize('value', [True, -1, 5.5, 3.2, float('nan')])
+def test_invalid_score(value):
+    obj = {'score': value, 'confidence': .7, 'evidence_ids': ['x'], 'reason': 'why'}
+    assert extract_json(json.dumps(obj), {'x'}, 'risk') is None
+
+
+def test_metrics():
+    rows = build()['test'][:2]
+    for row in rows:
+        row['label']['score'] = 3.
+    good = {**rows[0]['label'], 'score': 4., 'evidence_ids': [rows[0]['evidence'][0]['evidence_id']]}
+    outputs = [{'text': json.dumps(good), 'latency_seconds': 2, 'cost_usd': 0},
+               {'text': 'invalid', 'latency_seconds': 4, 'cost_usd': 0}]
+    actual = metrics(rows, outputs)
+    assert actual['overall_mae'] == 3.
+    assert actual['within_1_accuracy'] == .5
+    assert actual['json_valid_rate'] == .5
+    assert actual['schema_valid_rate'] == .5
+    assert actual['real_evidence_id_share'] == 1.
+    assert actual['mean_latency_seconds'] == 3.
+    assert actual['cost_per_score_usd'] == 0

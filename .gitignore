@@ -236,3 +236,8 @@ services/finetune/adapters/
 services/finetune/models/
 services/finetune/logs/*.log
 *.gguf
+
+# Official M10 layout
+jobs/finetune/adapters/
+jobs/finetune/models/
+jobs/finetune/logs/*.log
