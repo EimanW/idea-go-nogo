@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, streamRunEvents } from "./api";
 import {
   ApprovalModal,
@@ -67,6 +67,7 @@ export default function App() {
   const [ideaText, setIdeaText] = useState("");
   const [runId, setRunId] = useState("");
   const [runStatus, setRunStatus] = useState("");
+  const [runInProgress, setRunInProgress] = useState(false);
   const [runResult, setRunResult] = useState<unknown>(null);
   const [events, setEvents] = useState<StreamEvent[]>([]);
   const [questions, setQuestions] = useState<StreamEvent[]>([]);
@@ -78,6 +79,8 @@ export default function App() {
   const [compareB, setCompareB] = useState("");
   const [comparison, setComparison] = useState<Awaited<ReturnType<typeof api.compare>> | null>(null);
   const [selectedVerdict, setSelectedVerdict] = useState<Verdict | null>(null);
+  const streamControllerRef = useRef<AbortController | null>(null);
+  const runStartInFlightRef = useRef(false);
 
   const reportError = (reason: unknown) => {
     setError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : "Something went wrong.");
@@ -121,6 +124,7 @@ export default function App() {
   useEffect(() => {
     if (!token || !runId) return;
     const controller = new AbortController();
+    streamControllerRef.current = controller;
     setEvents([]);
     setQuestions([]);
     setApproval(null);
@@ -141,7 +145,9 @@ export default function App() {
       );
       if (event.type === "question") setQuestions((previous) => [...previous, event]);
       if (event.type === "approval_needed") setApproval(event);
+      if (event.type === "done" || event.type === "error") setRunInProgress(false);
     }).then(async () => {
+      if (controller.signal.aborted) return;
       const run = await api.getRun(token, runId);
       setRunResult(run.result);
       setRunStatus(run.status);
@@ -149,13 +155,20 @@ export default function App() {
         const list = await api.ideas(token);
         setIdeas(list);
       }
+      setRunInProgress(false);
     }).catch((reason: unknown) => {
       if (!controller.signal.aborted) {
         reportError(reason);
         setRunStatus("Connection error");
+        setRunInProgress(false);
       }
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (streamControllerRef.current === controller) {
+        streamControllerRef.current = null;
+      }
+    };
   }, [token, runId]);
 
   const verdictFromRun = useMemo(() => getRunVerdict(runResult), [runResult]);
@@ -185,6 +198,10 @@ export default function App() {
     setUserId("");
     setProfile(null);
     setProfileVersion(0);
+    streamControllerRef.current?.abort();
+    streamControllerRef.current = null;
+    runStartInFlightRef.current = false;
+    setRunInProgress(false);
     setRunId("");
     setRunResult(null);
     setEvents([]);
@@ -207,8 +224,11 @@ export default function App() {
   }
 
   async function beginRun(reply: RunReply, label: string) {
+    streamControllerRef.current?.abort();
+    streamControllerRef.current = null;
     setRunId(reply.run_id);
     setRunStatus("Queued");
+    setRunInProgress(true);
     setRunResult(null);
     setSelectedVerdict(null);
     setNotice(`${label}${reply.cache_hit ? " · cache hit" : ""}`);
@@ -216,7 +236,8 @@ export default function App() {
 
   async function discover(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token) return;
+    if (!token || runInProgress || runStartInFlightRef.current) return;
+    runStartInFlightRef.current = true;
     clearMessages();
     setBusy(true);
     try {
@@ -226,12 +247,14 @@ export default function App() {
       reportError(reason);
     } finally {
       setBusy(false);
+      runStartInFlightRef.current = false;
     }
   }
 
   async function validate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token) return;
+    if (!token || runInProgress || runStartInFlightRef.current) return;
+    runStartInFlightRef.current = true;
     clearMessages();
     setBusy(true);
     try {
@@ -246,6 +269,7 @@ export default function App() {
       reportError(reason);
     } finally {
       setBusy(false);
+      runStartInFlightRef.current = false;
     }
   }
 
@@ -274,25 +298,40 @@ export default function App() {
   }
 
   async function applyWhatIf(dimension: Dimension, newScore: number) {
-    const current = verdictFromRun ?? selectedVerdict;
+    const current = selectedVerdict ?? verdictFromRun;
     if (!token || !current) return;
+    clearMessages();
     try {
       const result = await api.whatif(token, current.idea_id, dimension, newScore);
       setSelectedVerdict(result.verdict);
-      setNotice(`What-if saved as version ${result.version}.`);
+      if (screen === "validate") setRunResult(result.verdict);
+      setNotice(`Version ${result.version} created.`);
     } catch (reason) {
+      console.error("What-if request failed", reason);
       reportError(reason);
     }
   }
 
   async function challenge(claimId: string) {
-    const current = verdictFromRun ?? selectedVerdict;
+    const current = selectedVerdict ?? verdictFromRun;
     if (!token || !current) return undefined;
+    clearMessages();
     try {
       const result = await api.challenge(token, current.idea_id, claimId);
-      setNotice(result.accepted ? "Objection accepted by the critic." : "Claim defended by the critic.");
+      if (result.accepted && result.verdict) {
+        setSelectedVerdict(result.verdict);
+        if (screen === "validate") setRunResult(result.verdict);
+      }
+      setNotice(
+        result.accepted
+          ? result.version
+            ? `Version ${result.version} created.`
+            : "Objection accepted by the critic."
+          : "Claim defended by the critic.",
+      );
       return result;
     } catch (reason) {
+      console.error("Challenge request failed", reason);
       reportError(reason);
       return undefined;
     }
@@ -383,7 +422,7 @@ export default function App() {
             <div className="page-intro"><p className="eyebrow">Find opportunities</p><h1>Discover ideas</h1><p>Explore evidence-backed opportunities shaped around your profile.</p></div>
             <form className="card action-form" onSubmit={(event) => void discover(event)}>
               <label>Optional niche<input value={niche} onChange={(event) => setNiche(event.target.value)} placeholder="e.g. tools for first-generation students" /></label>
-              <button type="submit" className="primary-button" disabled={busy}>{busy ? "Starting…" : "Discover ideas"}</button>
+              <button type="submit" className="primary-button" disabled={busy || runInProgress}>{busy ? "Starting…" : "Discover ideas"}</button>
             </form>
             {runId && <LiveRunPanel runId={runId} events={events} status={runStatus} />}
             {discoveryIdeas.length > 0 ? (
@@ -422,7 +461,7 @@ export default function App() {
               {ideas.length > 0 && <label>Continue an existing idea (optional)
                 <select value={selectedIdea} onChange={(event) => setSelectedIdea(event.target.value)}><option value="">Create a new idea</option>{ideas.map((idea) => <option value={idea.id} key={idea.id}>{idea.title}</option>)}</select>
               </label>}
-              <button type="submit" className="primary-button" disabled={busy || !ideaText.trim()}>{busy ? "Starting…" : "Validate idea"}</button>
+              <button type="submit" className="primary-button" disabled={busy || runInProgress || !ideaText.trim()}>{busy ? "Starting…" : "Validate idea"}</button>
             </form>
             {runId && <LiveRunPanel runId={runId} events={events} status={runStatus} question={questions[0]} onAnswer={answerQuestion} />}
             {(selectedVerdict || verdictFromRun) && <VerdictCard

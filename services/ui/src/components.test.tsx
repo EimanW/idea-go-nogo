@@ -115,7 +115,7 @@ describe("VerdictCard", () => {
         verdict={makeVerdict("GO")}
         onChallenge={() => ({
           accepted: true,
-          reason: "Evidence does not support this claim.",
+          reason: "Objection accepted: Evidence does not support this claim.",
           dimension: "demand_pain",
           score_before: 3.5,
           score_after: 3,
@@ -125,7 +125,7 @@ describe("VerdictCard", () => {
       />,
     );
     await user.click(screen.getAllByRole("button", { name: "Challenge" })[0]);
-    expect(await screen.findByText(/Objection accepted: Evidence does not support this claim/)).toBeInTheDocument();
+    expect(await screen.findByText(/Objection accepted; claim weakened: Evidence does not support this claim/)).toBeInTheDocument();
   });
 
   it("links matching evidence items and marks unmatched ids as missing", () => {

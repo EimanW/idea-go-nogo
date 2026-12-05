@@ -706,15 +706,20 @@ def test_ideas_challenge_whatif_and_compare(
         idea_id = next(
             idea["id"] for idea in client.get("/ideas", headers=headers).json()
         )
+        whatif = client.post(
+            f"/ideas/{idea_id}/whatif",
+            headers=headers,
+            json={"dimension": "competition", "new_score": 3.0},
+        )
         challenge = client.post(
             f"/ideas/{idea_id}/challenge",
             headers=headers,
             json={"claim_id": "card_0001#c1"},
         )
-        whatif = client.post(
-            f"/ideas/{idea_id}/whatif",
+        defended = client.post(
+            f"/ideas/{idea_id}/challenge",
             headers=headers,
-            json={"dimension": "competition", "new_score": 3.0},
+            json={"claim_id": "card_0001#c2"},
         )
         versions = client.get(
             f"/ideas/{idea_id}/versions", headers=headers
@@ -735,11 +740,17 @@ def test_ideas_challenge_whatif_and_compare(
 
     assert challenge.status_code == 200
     assert challenge.json()["accepted"] is True
+    assert challenge.json()["version"] == 3
+    assert challenge.json()["verdict"]["scores"][0]["score"] == 3.0
+    assert challenge.json()["verdict"]["score"] == 72.0
+    assert defended.status_code == 200
+    assert defended.json()["accepted"] is False
+    assert "verdict" not in defended.json()
     assert whatif.status_code == 200
     assert whatif.json()["version"] == 2
     assert whatif.json()["verdict"]["score"] == 73.5
     assert whatif.json()["verdict"]["stability"] == "STABLE"
-    assert [version["version"] for version in versions] == [1, 2]
+    assert [version["version"] for version in versions] == [1, 2, 3]
     assert second.json()["cache_hit"] is False
     assert comparison.status_code == 200
     assert set(comparison.json()["dimensions"]) == {
@@ -750,6 +761,64 @@ def test_ideas_challenge_whatif_and_compare(
         "risk",
         "learning",
     }
+
+
+def test_accepted_challenge_recomputes_and_defended_challenge_preserves_verdict(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    repository, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "challenge-recompute@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        validation = client.post(
+            "/validate",
+            headers=headers,
+            json={"idea_text": "A student learning planner"},
+        )
+        run = client.get(
+            f"/runs/{validation.json()['run_id']}", headers=headers
+        ).json()
+        idea_id = run["result"]["idea_id"]
+        before = run["result"]
+        accepted = client.post(
+            f"/ideas/{idea_id}/challenge",
+            headers=headers,
+            json={"claim_id": "card_0001#c1"},
+        )
+        defended = client.post(
+            f"/ideas/{idea_id}/challenge",
+            headers=headers,
+            json={"claim_id": "card_0001#c2"},
+        )
+        versions = client.get(
+            f"/ideas/{idea_id}/versions", headers=headers
+        ).json()
+
+    accepted_result = accepted.json()
+    challenged = accepted_result["verdict"]
+    assert accepted_result["accepted"] is True
+    assert accepted_result["version"] == 2
+    assert accepted_result["score_before"] == 3.5
+    assert accepted_result["score_after"] == 3.0
+    assert accepted_result["confidence_before"] == 0.9
+    assert accepted_result["confidence_after"] == 0.8
+    assert challenged["version"] == 2
+    assert challenged["score"] == 69.0
+    assert challenged["verdict"] == "PIVOT"
+    assert challenged["stability"] in {"STABLE", "BORDERLINE"}
+    assert challenged["scores"][0]["score"] == 3.0
+    assert challenged["scores"][0]["confidence"] == 0.8
+    assert challenged["score"] != before["score"]
+    assert challenged["verdict"] != before["verdict"]
+    assert defended.json()["accepted"] is False
+    assert "verdict" not in defended.json()
+    assert [version["version"] for version in versions] == [1, 2]
+    latest = repository.get_latest_verdict(idea_id)
+    assert latest is not None
+    assert latest.payload == challenged
+    assert latest.payload["score"] == 69.0
 
 
 def test_cors_allows_only_configured_ui_origin(

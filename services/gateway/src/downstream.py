@@ -206,10 +206,15 @@ def _calculate_fake_verdict(
     version: int,
     run_id: str,
     evidence: list[EvidenceItem],
+    accepted_objections: list[dict[str, object]] | None = None,
 ) -> Verdict:
     from services.verdict.src.config import load_config
     from services.verdict.src.engine import calculate_verdict
-    from services.verdict.src.models import EvidenceSummary, VerdictRequest
+    from services.verdict.src.models import (
+        AcceptedObjection,
+        EvidenceSummary,
+        VerdictRequest,
+    )
 
     profile = StudentProfile(
         user_id="fake-user",
@@ -235,7 +240,10 @@ def _calculate_fake_verdict(
         effort_hours_estimate=100,
         risk_blockers=[],
         duplicate_product=None,
-        accepted_objections=[],
+        accepted_objections=[
+            AcceptedObjection.model_validate(objection)
+            for objection in accepted_objections or []
+        ],
     )
     verdict = calculate_verdict(request, load_config())
     return verdict.model_copy(update={"evidence": evidence})
@@ -293,6 +301,8 @@ class FakeOrchestratorClient:
         self._approval_decisions: dict[str, bool] = {}
         self._answer_submissions: dict[str, str] = {}
         self._idea_verdicts: dict[str, Verdict] = {}
+        self._challenge_base_scores: dict[str, list[DimensionScore]] = {}
+        self._accepted_objections: dict[str, list[dict[str, object]]] = {}
 
     def _start(
         self, run_id: str, payload: dict[str, object], result: dict[str, object]
@@ -393,7 +403,7 @@ class FakeOrchestratorClient:
             verdict = canned_verdict(idea_id, 1).model_copy(
                 update={"run_id": run_id}
             )
-        self._idea_verdicts[idea_id] = verdict
+        self.register_idea_verdict(idea_id, verdict)
         return self._start(
             run_id,
             {
@@ -412,6 +422,13 @@ class FakeOrchestratorClient:
 
     def register_idea_verdict(self, idea_id: str, verdict: Verdict) -> None:
         self._idea_verdicts[idea_id] = verdict
+        self._challenge_base_scores[idea_id] = [
+            score.model_copy(deep=True) for score in verdict.scores
+        ]
+        self._accepted_objections[idea_id] = []
+
+    def has_idea_verdict(self, idea_id: str) -> bool:
+        return idea_id in self._idea_verdicts
 
     def set_run_result(
         self, run_id: str, status: str, result: dict[str, object] | None
@@ -590,24 +607,51 @@ class FakeOrchestratorClient:
             and not claim_id.endswith(("#c2", "#c4", "#c6"))
         )
         if accepted and cited_score is not None and cited_score.score is not None:
+            assert verdict is not None
+            base_scores = self._challenge_base_scores.get(
+                idea_id, verdict.scores
+            )
+            accepted_objections = self._accepted_objections.setdefault(idea_id, [])
+            accepted_objections.append(
+                {
+                    "dimension": cited_score.dimension.value,
+                    "evidence_ids": [claim_id],
+                }
+            )
+            updated_version = verdict.version + 1
+            updated_verdict = _calculate_fake_verdict(
+                base_scores,
+                idea_id,
+                updated_version,
+                verdict.run_id,
+                verdict.evidence,
+                accepted_objections,
+            )
+            updated_score = next(
+                item for item in updated_verdict.scores
+                if item.dimension == cited_score.dimension
+            )
+            self._idea_verdicts[idea_id] = updated_verdict
             return {
                 "idea_id": idea_id,
                 "claim_id": claim_id,
                 "accepted": True,
+                "version": updated_version,
+                "verdict": updated_verdict.model_dump(mode="json"),
                 "dimension": cited_score.dimension.value,
                 "score_before": cited_score.score,
-                "score_after": max(0.0, cited_score.score - 0.5),
+                "score_after": updated_score.score,
                 "confidence_before": cited_score.confidence,
-                "confidence_after": max(0.0, cited_score.confidence - 0.1),
+                "confidence_after": updated_score.confidence,
                 "reason": (
-                    f"Objection accepted: {claim_id} does not sufficiently support "
-                    f"the {cited_score.dimension.value} claim."
+                    f"The evidence does not sufficiently support the "
+                    f"{cited_score.dimension.value} claim."
                 ),
             }
         reason = (
-            f"Claim defended: {claim_id} is supported by the cited evidence."
+            f"The cited evidence supports the claim for {cited_score.dimension.value}."
             if cited_score is not None
-            else f"Claim defended: no matching evidence was found for {claim_id}."
+            else f"No matching score or evidence was found for {claim_id}."
         )
         return {
             "idea_id": idea_id,

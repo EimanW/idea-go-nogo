@@ -143,8 +143,8 @@ export function VerdictCard({
                                         : typeof result === "boolean"
                                           ? result ? "Objection accepted" : "Claim defended"
                                           : result.accepted
-                                            ? `Objection accepted: ${result.reason}`
-                                            : `Claim defended: ${result.reason}`,
+                                            ? `Objection accepted; claim weakened: ${result.reason.replace(/^Objection accepted:\s*/i, "")}`
+                                            : `Claim defended: ${result.reason.replace(/^Claim defended:\s*/i, "")}`,
                                     }));
                                   }}
                                 >
@@ -191,7 +191,7 @@ export function VerdictCard({
                 {verdict.what_would_make_go.slice(0, 3).map((option) => (
                   <div className="option" key={`${option.dimension}-${option.new_score}`}>
                     <span>{titleCase(option.dimension)}: {option.from_score.toFixed(1)} → {option.to_score.toFixed(1)}</span>
-                    <button type="button" onClick={() => onWhatIf(option.dimension, option.new_score)}>Apply (version {verdict.version + 1})</button>
+                    <button type="button" onClick={() => onWhatIf(option.dimension, option.to_score)}>Apply (version {verdict.version + 1})</button>
                   </div>
                 ))}
               </div>}
