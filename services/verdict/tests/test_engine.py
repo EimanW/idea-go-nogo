@@ -50,6 +50,11 @@ def test_worked_example_is_borderline_and_whatif_can_be_stable(
     assert whatif.stability == "STABLE"
 
 
+def test_verdict_evidence_defaults_to_empty(config: VerdictConfig) -> None:
+    result = calculate_verdict(build_request(), config)
+    assert result.evidence == []
+
+
 def test_decision_threshold_and_floor_edges(config: VerdictConfig) -> None:
     scores = [
         DimensionScore(

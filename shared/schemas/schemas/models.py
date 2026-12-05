@@ -112,6 +112,7 @@ class Verdict(BaseModel):
     weights: dict[Dimension, float]
     thresholds: dict[str, float]
     scores: list[DimensionScore]
+    evidence: list[EvidenceItem] = Field(default_factory=list)
     weakest_dimension: Dimension | None
     what_would_make_go: list[WhatWouldMakeGo]
     sensitivity: Sensitivity

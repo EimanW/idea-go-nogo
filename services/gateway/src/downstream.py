@@ -7,6 +7,7 @@ import httpx
 from schemas import (
     Dimension,
     DimensionScore,
+    EvidenceItem,
     Sensitivity,
     Verdict,
     VerdictFlip,
@@ -97,6 +98,56 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             model="scorer-v1",
         ),
     ]
+    evidence = [
+        EvidenceItem(
+            evidence_id="card_0001#c1",
+            card_id="card_0001",
+            quote="Students describe spending hours finding study groups that fit their schedules.",
+            source="Hacker News",
+            url="https://news.ycombinator.com/item?id=41234567",
+            retrieved_at=datetime(2026, 1, 15, tzinfo=UTC),
+        ),
+        EvidenceItem(
+            evidence_id="card_0001#c2",
+            card_id="card_0001",
+            quote="Open-source planners already offer task lists, calendars, and study timers.",
+            source="GitHub",
+            url="https://github.com/topics/study-planner",
+            retrieved_at=datetime(2026, 1, 16, tzinfo=UTC),
+        ),
+        EvidenceItem(
+            evidence_id="card_0001#c3",
+            card_id="card_0001",
+            quote="Learners value small study groups organized around a shared course.",
+            source="Product Hunt",
+            url="https://www.producthunt.com/products/study-groups",
+            retrieved_at=datetime(2026, 1, 17, tzinfo=UTC),
+        ),
+        EvidenceItem(
+            evidence_id="card_0001#c4",
+            card_id="card_0001",
+            quote="A first release can use course schedules and lightweight group matching.",
+            source="GitHub",
+            url="https://github.com/topics/education",
+            retrieved_at=datetime(2026, 1, 18, tzinfo=UTC),
+        ),
+        EvidenceItem(
+            evidence_id="card_0001#c5",
+            card_id="card_0001",
+            quote="Students raise privacy concerns when sharing schedules and course details.",
+            source="Hacker News",
+            url="https://news.ycombinator.com/item?id=41234568",
+            retrieved_at=datetime(2026, 1, 19, tzinfo=UTC),
+        ),
+        EvidenceItem(
+            evidence_id="card_0001#c6",
+            card_id="card_0001",
+            quote="Learners are willing to try new tools when they improve peer accountability.",
+            source="Product Hunt",
+            url="https://www.producthunt.com/topics/education",
+            retrieved_at=datetime(2026, 1, 20, tzinfo=UTC),
+        ),
+    ]
     return Verdict(
         idea_id=idea_id,
         version=version,
@@ -119,6 +170,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
         },
         thresholds={"T_go": 70, "T_no": 50, "floor": 1.5},
         scores=dimension_scores,
+        evidence=evidence,
         weakest_dimension=None,
         what_would_make_go=[],
         sensitivity=Sensitivity(
