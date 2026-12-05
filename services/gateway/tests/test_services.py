@@ -220,12 +220,14 @@ def test_settings_are_loaded_from_environment(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("MAX_BODY_BYTES", "1048576")
     monkeypatch.setenv("FAKE_DOWNSTREAM", "true")
     monkeypatch.setenv("RUBRIC_VERSION", "r1")
+    monkeypatch.setenv("RUN_BUDGET_USD", "1.75")
 
     settings = Settings.from_env()
 
     assert settings.database_url.endswith("/test")
     assert settings.redis_url == "redis://cache:6379/0"
     assert settings.cache_ttl_seconds == 360
+    assert settings.run_budget_usd == 1.75
 
 
 def test_settings_reject_missing_or_invalid_values(

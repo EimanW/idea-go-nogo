@@ -123,3 +123,17 @@ def test_postgres_session_records_and_dimension_scores_persist(
     assert persisted_dimension.evidence_ids == ["card_0001#c1"]
     assert approval.decision == "approved"
     assert conversation.turns[0]["role"] == "user"
+
+    gate_version = repository.create_idea_version(
+        idea.id, 2, "Evidence is insufficient to score the idea."
+    )
+    gate_verdict = repository.save_verdict(
+        gate_version.id,
+        "INSUFFICIENT_EVIDENCE",
+        None,
+        None,
+        {"version": 2, "scores": []},
+        [],
+    )
+    assert gate_verdict.score is None
+    assert gate_verdict.confidence is None
