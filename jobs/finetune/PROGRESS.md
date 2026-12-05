@@ -120,3 +120,5 @@ Status: in progress. No model results yet.
 - Regenerated all 360 rows and the still-unchecked 72-row CSV. Top-anchor claims now appear in three independent synthetic source cards, and labels cite all supporting cards.
 - Added schema-valid-only numeric MAE (n/a when no eligible outputs), beside penalized MAE.
 - `.venv/bin/python jobs/finetune/scripts/make_dataset.py --force`; `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q`: 17 passed.
+
+- Official-anchor pipeline launched 2026-12-06T03:14:22.640755+05:00, detached PID 55209. Same nohup command with start_new_session=True; dataset/model downloads reuse validated cache.
