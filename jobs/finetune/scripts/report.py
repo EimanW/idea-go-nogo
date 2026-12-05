@@ -53,10 +53,20 @@ def main():
         else {"status": "pending: no key"}
     )
     runs["hosted"] = hosted
+    reviewed = {
+        name: run["hand_checked_labels"]
+        for name, run in runs.items()
+        if run.get("hand_checked_labels")
+    }
+    annotation = (
+        "Human-reviewed labels per run: " + json.dumps(reviewed)
+        if reviewed
+        else "**Labels are synthetic, hand_checked=false. Human review is pending.**"
+    )
     lines = [
         "# M10 evidence-backed scoring evaluation",
         "",
-        "**Labels are synthetic, hand_checked=false. Human review is pending.**",
+        annotation,
         "",
         (
             "360 rows / 60 ideas; 43 train, 5 validation, 12 test ideas (72 test rows). "
@@ -125,7 +135,7 @@ def main():
             "MAE uses numeric draft labels; invalid or unsupported predictions incur error 5. "
             "Valid-only MAE excludes invalid responses and predicted abstentions and reports its denominator; n/a means zero eligible outputs. Gold abstentions are excluded from MAE and scored separately for abstention accuracy. "
             "Real-id share is micro-averaged over all cited ids, including malformed predictions; "
-            "no citations means n/a, not 100%. JSON syntax and full schema validity are distinct. "
+            "No citations means n/a. JSON validity checks whether a JSON object can be extracted. Full schema validity adds score range, half steps and evidence rules. "
             "Latency excludes model loading. Local API cost is zero; this excludes electricity/hardware."
         ),
         "",
