@@ -23,9 +23,7 @@ export function VerdictCard({
   verdict: Verdict;
   ideaTitle?: string;
   onWhatIf?: (dimension: Dimension, score: number) => void;
-  onChallenge?: (
-    claimId: string,
-  ) => ChallengeResult | boolean | void | Promise<ChallengeResult | boolean | void>;
+  onChallenge?: (claimId: string) => ChallengeResult | boolean | void | Promise<ChallengeResult | boolean | void>;
 }) {
   const [challenged, setChallenged] = useState<Record<string, string>>({});
   const [showGoOptions, setShowGoOptions] = useState(false);
@@ -119,24 +117,15 @@ export function VerdictCard({
                                   type="button"
                                   onClick={async () => {
                                     const result = await onChallenge(evidenceId);
-                                    const scoreChange = typeof result === "object" &&
-                                      typeof result?.score_before === "number" &&
-                                      typeof result.score_after === "number"
-                                      ? `Score ${result.score_before.toFixed(1)} → ${result.score_after.toFixed(1)}. `
-                                      : "";
-                                    const confidenceChange = typeof result === "object" &&
-                                      typeof result?.confidence_before === "number" &&
-                                      typeof result.confidence_after === "number"
-                                      ? `Confidence ${Math.round(result.confidence_before * 100)}% → ${Math.round(result.confidence_after * 100)}%. `
-                                      : "";
-                                    const summary = typeof result === "boolean"
-                                      ? result ? "Defended" : "Removed"
-                                      : result
-                                        ? `${result.accepted ? "Objection accepted." : "Claim defended."} ${scoreChange}${confidenceChange}${result.reason ?? ""}`.trim()
-                                        : "Challenge submitted.";
                                     setChallenged((previous) => ({
                                       ...previous,
-                                      [evidenceId]: summary,
+                                      [evidenceId]: result === undefined
+                                        ? "Challenge submitted"
+                                        : typeof result === "boolean"
+                                          ? result ? "Objection accepted" : "Claim defended"
+                                          : result.accepted
+                                            ? `Objection accepted: ${result.reason}`
+                                            : `Claim defended: ${result.reason}`,
                                     }));
                                   }}
                                 >

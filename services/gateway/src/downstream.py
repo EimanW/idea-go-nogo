@@ -268,6 +268,7 @@ def _feasibility_no_go(idea_id: str, version: int, run_id: str) -> Verdict:
         update={
             "run_id": run_id,
             "verdict": "NO-GO",
+            "stability": "STABLE",
             "score": None,
             "confidence": None,
             "gates": VerdictGate(
@@ -315,9 +316,9 @@ class FakeOrchestratorClient:
                 "title": "Campus Study Pods",
                 "reason": "Students can find small, course-specific study groups.",
                 "text": "A lightweight way to find course-specific study groups.",
-                "verdict": _stable_verdict(
-                    "fake-stable-go", 1, run_id
-                ).model_dump(mode="json"),
+                "verdict": _stable_verdict("fake-stable-go", 1, run_id).model_dump(
+                    mode="json"
+                ),
             },
             {
                 "id": "fake-borderline-go",
@@ -332,7 +333,7 @@ class FakeOrchestratorClient:
                 "id": "fake-pivot",
                 "title": "Peer Accountability Circles",
                 "reason": "A small score lift could make peer accountability viable.",
-                "text": "A niche peer-accountability idea that may need a pivot.",
+                "text": "A peer-accountability idea that may need a pivot.",
                 "verdict": _pivot_verdict("fake-pivot", 1, run_id).model_dump(
                     mode="json"
                 ),
@@ -342,9 +343,9 @@ class FakeOrchestratorClient:
                 "title": "All-in-One Campus Platform",
                 "reason": "The proposed first release exceeds the available build time.",
                 "text": "A huge campus platform requiring 400 hours to build.",
-                "verdict": _feasibility_no_go(
-                    "fake-no-go", 1, run_id
-                ).model_dump(mode="json"),
+                "verdict": _feasibility_no_go("fake-no-go", 1, run_id).model_dump(
+                    mode="json"
+                ),
             },
         ]
         return self._start(
@@ -362,6 +363,7 @@ class FakeOrchestratorClient:
                 update={
                     "run_id": run_id,
                     "verdict": "INSUFFICIENT_EVIDENCE",
+                    "stability": "STABLE",
                     "score": None,
                     "confidence": None,
                     "gates": VerdictGate(
@@ -407,6 +409,15 @@ class FakeOrchestratorClient:
 
     def register_idea_verdict(self, idea_id: str, verdict: Verdict) -> None:
         self._idea_verdicts[idea_id] = verdict
+
+    def set_run_result(
+        self, run_id: str, status: str, result: dict[str, object] | None
+    ) -> None:
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            if run is not None:
+                run["status"] = status
+                run["result"] = result
 
     def stream_events(self, run_id: str) -> Iterator[StreamEvent]:
         now = datetime.now(UTC)

@@ -79,7 +79,7 @@ export const api = {
       body: JSON.stringify({ question_id, answer }),
     }),
   approve: (token: string, runId: string, approve: boolean) =>
-    request<{ accepted: boolean; status?: string }>(`/runs/${encodeURIComponent(runId)}/approve`, token, {
+    request(`/runs/${encodeURIComponent(runId)}/approve`, token, {
       method: "POST",
       body: JSON.stringify({ approve }),
     }),

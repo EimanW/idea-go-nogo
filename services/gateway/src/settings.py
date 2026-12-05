@@ -1,5 +1,5 @@
-import os
 import math
+import os
 from dataclasses import dataclass
 
 
@@ -59,7 +59,7 @@ class Settings:
         except ValueError as exc:
             raise ValueError("RUN_BUDGET_USD must be a number") from exc
         if not math.isfinite(run_budget_usd) or run_budget_usd < 0:
-            raise ValueError("RUN_BUDGET_USD must be a finite non-negative number")
+            raise ValueError("RUN_BUDGET_USD must be finite and non-negative")
         try:
             cache_ttl_seconds = int(ttl_value)
         except ValueError as exc:

@@ -95,19 +95,19 @@ export interface StreamEvent {
   ts: string;
 }
 
+export interface ChallengeResult {
+  accepted: boolean;
+  reason: string;
+  dimension?: Dimension;
+  score_before?: number;
+  score_after?: number;
+  confidence_before?: number;
+  confidence_after?: number;
+}
+
 export interface Idea {
   id: string;
   title: string;
   source: string;
   created_at: string;
-}
-
-export interface ChallengeResult {
-  accepted: boolean;
-  reason?: string;
-  dimension?: string;
-  score_before?: number;
-  score_after?: number;
-  confidence_before?: number;
-  confidence_after?: number;
 }

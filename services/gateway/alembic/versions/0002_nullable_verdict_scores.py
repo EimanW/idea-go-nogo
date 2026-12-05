@@ -1,4 +1,4 @@
-"""Allow verdicts from failed gates to be saved without invented scores."""
+"""Allow failed-gate verdicts to be stored without fabricated scores."""
 
 from alembic import op
 import sqlalchemy as sa
@@ -11,29 +11,17 @@ depends_on = None
 
 def upgrade() -> None:
     op.alter_column(
-        "verdicts",
-        "score",
-        existing_type=sa.Float(),
-        nullable=True,
+        "verdicts", "score", existing_type=sa.Float(), nullable=True
     )
     op.alter_column(
-        "verdicts",
-        "confidence",
-        existing_type=sa.Float(),
-        nullable=True,
+        "verdicts", "confidence", existing_type=sa.Float(), nullable=True
     )
 
 
 def downgrade() -> None:
     op.alter_column(
-        "verdicts",
-        "confidence",
-        existing_type=sa.Float(),
-        nullable=False,
+        "verdicts", "confidence", existing_type=sa.Float(), nullable=False
     )
     op.alter_column(
-        "verdicts",
-        "score",
-        existing_type=sa.Float(),
-        nullable=False,
+        "verdicts", "score", existing_type=sa.Float(), nullable=False
     )

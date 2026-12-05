@@ -55,6 +55,10 @@ class GatewayService:
         self._repository.set_run_result(
             run.id, str(result.get("status", "running")), result_payload
         )
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            self._downstream.set_run_result(
+                run.id, str(result.get("status", "running")), result_payload
+            )
         return run.id, False
 
     def _persist_discovery_ideas(
@@ -94,24 +98,20 @@ class GatewayService:
                         detail="Orchestrator returned an invalid verdict",
                     ) from exc
                 verdict = verdict.model_copy(
-                    update={
-                        "idea_id": idea.id,
-                        "version": 1,
-                        "run_id": run_id,
-                    }
+                    update={"idea_id": idea.id, "version": 1, "run_id": run_id}
                 )
-                payload = verdict.model_dump(mode="json")
+                verdict_payload = verdict.model_dump(mode="json")
                 self._repository.save_verdict(
                     idea_version.id,
                     verdict.verdict,
                     verdict.score,
                     verdict.confidence,
-                    payload,
+                    verdict_payload,
                     verdict.scores,
                 )
                 if isinstance(self._downstream, FakeOrchestratorClient):
                     self._downstream.register_idea_verdict(idea.id, verdict)
-                saved["verdict"] = payload
+                saved["verdict"] = verdict_payload
             saved_ideas.append(saved)
         return saved_ideas
 
@@ -191,6 +191,8 @@ class GatewayService:
                 result,
                 verdict.scores,
             )
+            if isinstance(self._downstream, FakeOrchestratorClient):
+                self._downstream.register_idea_verdict(idea_id, verdict)
             if self._cache is not None and not fake_mode:
                 self._cache.set_verdict(
                     payload.idea_text,
@@ -199,6 +201,8 @@ class GatewayService:
                     result,
                 )
         self._repository.set_run_result(run.id, run_status, result)
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            self._downstream.set_run_result(run.id, run_status, result)
         return run.id, cache_hit
 
     def get_run(self, run_id: str, user_id: str) -> dict[str, object]:
@@ -260,7 +264,9 @@ class GatewayService:
                 status_code=502, detail="Orchestrator request failed"
             ) from exc
         if isinstance(self._downstream, FakeOrchestratorClient):
-            status_value = str(result.get("status", "running" if approve else "declined"))
+            status_value = str(
+                result.get("status", "running" if approve else "declined")
+            )
             run = self._repository.get_owned_run(run_id, user_id)
             if run is not None and run.status != status_value:
                 self._repository.set_run_result(run_id, status_value, run.result)
