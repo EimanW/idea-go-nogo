@@ -155,3 +155,7 @@ Status: in progress. No model results yet.
 - In-distribution checkpoint-200 result: penalized MAE 0.200, schema-valid-only MAE 0.1304 (69 numeric outputs), JSON validity 100%, schema validity 98.61%, verdict agreement 80%, abstention accuracy 0% (2 expected). The full v1 training run took 2685.8 seconds (44 min 46 s).
 - Isolated llama.cpp converter dependencies installed and `convert_hf_to_gguf.py --help` passed. Initial pip download metadata error was fixed by restoring pip build isolation.
 - Base OOD: 26.67% JSON validity, 0% schema validity, penalized MAE 5.0 and valid-only MAE n/a. `docker compose --profile ml config --services` includes scorer. The command used placeholder Postgres variables for interpolation validation only.
+- V1 OOD checkpoint-200 result: penalized and valid-only MAE 1.4434 (53 numeric labels), 100% schema/JSON validity, 50% verdict agreement and 0/7 correct abstentions. The in-distribution-to-OOD degradation is documented with the learning example in results/eval.md.
+- Ran hosted eval without credentials and recorded `pending: no key`. Committed the comparison before v2 finishes so the results survive interruptions.
+- V2 started at about 04:06 local, 300 iterations at learning rate 5e-5. Initial validation loss 1.996. Final selection waits for v2 OOD.
+- Normalized generated CSV line endings after `git diff --check origin/dev` flagged CRLF. Difference check is now clean.

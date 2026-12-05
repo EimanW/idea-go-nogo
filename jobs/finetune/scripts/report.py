@@ -89,6 +89,8 @@ def main():
             number(r["verdict_agreement"], True),
         ]
         lines.append("| " + " | ".join(cells) + " |")
+    v1_id = runs["tuned_1b"]
+    v1_ood = runs["tuned_1b_ood"]
     checkpoint = json.loads((results / "v1_checkpoint.json").read_text())
     lines += [
         "",
@@ -106,10 +108,19 @@ def main():
         ),
         "",
         (
-            "The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic "
-            "generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors "
-            "on the original training and validation ideas. OOD rows are excluded from training. "
-            "The OOD set is also used for model selection, so its numbers are descriptive."
+            (
+                f"V1 penalized MAE changes from {v1_id['overall_mae']:.3f} in-distribution to "
+                f"{v1_ood['overall_mae']:.3f} OOD. V1 OOD schema validity is "
+                f"{number(v1_ood['schema_valid_rate'], True)}, and abstention accuracy is "
+                f"{number(v1_ood['abstention_accuracy'], True)}."
+            ),
+            "",
+            (
+                "The near-zero v1 validation loss reflects repeated evidence patterns in the synthetic "
+                "generator even across the idea split. V2 uses paraphrases, shuffled evidence and distractors "
+                "on the original training and validation ideas. OOD rows are excluded from training. "
+                "The OOD set is also used for model selection, so its numbers are descriptive."
+            ),
         ),
         "",
         (
@@ -184,6 +195,25 @@ def main():
     if candidates:
         _, i, errors = max(candidates)
         row = rows[i]
+        allowed = {e["evidence_id"] for e in row["evidence"]}
+        prediction = extract_json(raw[ood_name][i]["text"], allowed, row["dimension"])
+        explanation = "The output failed the response or evidence schema."
+        if (
+            prediction
+            and row["label"]["score"] is None
+            and prediction["score"] is not None
+        ):
+            explanation = (
+                f"The model scored {prediction['score']} using {', '.join(prediction['evidence_ids'])}. "
+                f"The draft abstains because the prompt has no evidence supporting the {row['dimension']} score."
+            )
+        elif prediction and prediction["score"] is None:
+            explanation = "The model abstained even though the draft identifies supporting evidence."
+        elif prediction:
+            explanation = (
+                f"The model scored {prediction['score']}. The draft's reason is "
+                f"`{row['label']['reason']}`."
+            )
         lines += [
             "## Concrete OOD failure or non-improvement case",
             "",
@@ -198,6 +228,8 @@ def main():
                 "does not guarantee correct interpolation of every rubric level. This is an interpretation "
                 "of the observed error, not a proven causal attribution."
             ),
+            "",
+            explanation,
             "",
             "Prompt:\n```text\n" + row["messages"][1]["content"] + "\n```",
             "",
