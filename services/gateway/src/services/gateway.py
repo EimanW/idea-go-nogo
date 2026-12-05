@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from schemas import Dimension, Verdict
 
 from ..api_models import DiscoverRequest, ValidateRequest
-from ..downstream import DownstreamClient
+from ..downstream import DownstreamClient, FakeOrchestratorClient, canned_verdict
 from ..repositories.gateway import GatewayRepository
 from ..services.cache import VerdictCacheService
 from ..services.metrics import record_approval, record_cache_lookup
@@ -47,10 +47,73 @@ class GatewayService:
             ) from exc
         nested_result = result.get("result")
         result_payload = nested_result if isinstance(nested_result, dict) else result
+        raw_ideas = result_payload.get("ideas")
+        if isinstance(raw_ideas, list):
+            result_payload["ideas"] = self._persist_discovery_ideas(
+                user_id, run.id, raw_ideas
+            )
         self._repository.set_run_result(
             run.id, str(result.get("status", "running")), result_payload
         )
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            self._downstream.set_run_result(
+                run.id, str(result.get("status", "running")), result_payload
+            )
         return run.id, False
+
+    def _persist_discovery_ideas(
+        self, user_id: str, run_id: str, raw_ideas: list[object]
+    ) -> list[dict[str, object]]:
+        saved_ideas: list[dict[str, object]] = []
+        for index, value in enumerate(raw_ideas, start=1):
+            if not isinstance(value, dict):
+                raise HTTPException(
+                    status_code=502, detail="Orchestrator returned an invalid idea"
+                )
+            raw_idea = dict(value)
+            title_value = raw_idea.get("title", raw_idea.get("name"))
+            if not isinstance(title_value, str) or not title_value.strip():
+                title_value = f"Discovered idea {index}"
+            text_value = raw_idea.get("text", raw_idea.get("summary", title_value))
+            if not isinstance(text_value, str) or not text_value.strip():
+                text_value = title_value
+
+            idea = self._repository.create_idea(user_id, title_value, "generated")
+            idea_version = self._repository.create_idea_version(
+                idea.id, 1, text_value
+            )
+            saved: dict[str, object] = {
+                **raw_idea,
+                "id": idea.id,
+                "title": title_value,
+                "text": text_value,
+            }
+            raw_verdict = raw_idea.get("verdict")
+            if isinstance(raw_verdict, dict):
+                try:
+                    verdict = Verdict.model_validate(raw_verdict)
+                except ValidationError as exc:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="Orchestrator returned an invalid verdict",
+                    ) from exc
+                verdict = verdict.model_copy(
+                    update={"idea_id": idea.id, "version": 1, "run_id": run_id}
+                )
+                verdict_payload = verdict.model_dump(mode="json")
+                self._repository.save_verdict(
+                    idea_version.id,
+                    verdict.verdict,
+                    verdict.score,
+                    verdict.confidence,
+                    verdict_payload,
+                    verdict.scores,
+                )
+                if isinstance(self._downstream, FakeOrchestratorClient):
+                    self._downstream.register_idea_verdict(idea.id, verdict)
+                saved["verdict"] = verdict_payload
+            saved_ideas.append(saved)
+        return saved_ideas
 
     def create_validate(
         self, user_id: str, payload: ValidateRequest
@@ -75,7 +138,8 @@ class GatewayService:
         profile = self._repository.get_profile(user_id)
         assert profile is not None
         cached: dict[str, object] | None = None
-        if self._cache is not None:
+        fake_mode = isinstance(self._downstream, FakeOrchestratorClient)
+        if self._cache is not None and not fake_mode:
             cache_result = self._cache.get_verdict(
                 payload.idea_text, profile.profile_version, self._settings.rubric_version
             )
@@ -119,16 +183,17 @@ class GatewayService:
                 update={"idea_id": idea_id, "version": version, "run_id": run.id}
             )
             result = verdict.model_dump(mode="json")
-            if verdict.score is not None and verdict.confidence is not None:
-                self._repository.save_verdict(
-                    idea_version.id,
-                    verdict.verdict,
-                    verdict.score,
-                    verdict.confidence,
-                    result,
-                    verdict.scores,
-                )
-            if self._cache is not None:
+            self._repository.save_verdict(
+                idea_version.id,
+                verdict.verdict,
+                verdict.score,
+                verdict.confidence,
+                result,
+                verdict.scores,
+            )
+            if isinstance(self._downstream, FakeOrchestratorClient):
+                self._downstream.register_idea_verdict(idea_id, verdict)
+            if self._cache is not None and not fake_mode:
                 self._cache.set_verdict(
                     payload.idea_text,
                     profile.profile_version,
@@ -136,6 +201,8 @@ class GatewayService:
                     result,
                 )
         self._repository.set_run_result(run.id, run_status, result)
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            self._downstream.set_run_result(run.id, run_status, result)
         return run.id, cache_hit
 
     def get_run(self, run_id: str, user_id: str) -> dict[str, object]:
@@ -143,7 +210,7 @@ class GatewayService:
         if run is None:
             raise self._not_owned("Run")
         downstream_run = None
-        if run.status in {"running", "queued", "pending"}:
+        if run.status in {"running", "queued", "pending", "awaiting_approval"}:
             try:
                 downstream_run = self._downstream.get_run(run_id)
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
@@ -191,11 +258,19 @@ class GatewayService:
         self._repository.create_approval(run_id, "budget_overrun", decision)
         record_approval()
         try:
-            return self._downstream.approve(run_id, approve)
+            result = self._downstream.approve(run_id, approve)
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             raise HTTPException(
                 status_code=502, detail="Orchestrator request failed"
             ) from exc
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            status_value = str(
+                result.get("status", "running" if approve else "declined")
+            )
+            run = self._repository.get_owned_run(run_id, user_id)
+            if run is not None and run.status != status_value:
+                self._repository.set_run_result(run_id, status_value, run.result)
+        return result
 
     def challenge(
         self, idea_id: str, user_id: str, claim_id: str
@@ -225,9 +300,20 @@ class GatewayService:
         next_version = versions[-1].version + 1
         updated_text = versions[-1].text
         try:
-            verdict = self._downstream.whatif(
-                idea_id, next_version, dimension, new_score
-            )
+            if isinstance(self._downstream, FakeOrchestratorClient):
+                latest = self._repository.get_latest_verdict(idea_id)
+                baseline = (
+                    Verdict.model_validate(latest.payload)
+                    if latest is not None
+                    else canned_verdict(idea_id, versions[-1].version)
+                )
+                verdict = self._downstream.whatif_from_verdict(
+                    idea_id, next_version, dimension, new_score, baseline
+                )
+            else:
+                verdict = self._downstream.whatif(
+                    idea_id, next_version, dimension, new_score
+                )
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             raise HTTPException(
                 status_code=502, detail="Orchestrator request failed"
@@ -248,6 +334,8 @@ class GatewayService:
             payload,
             verdict.scores,
         )
+        if isinstance(self._downstream, FakeOrchestratorClient):
+            self._downstream.register_idea_verdict(idea_id, verdict)
         profile = self._repository.get_profile(user_id)
         if profile is not None and self._cache is not None:
             self._cache.set_verdict(

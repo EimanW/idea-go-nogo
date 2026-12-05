@@ -128,7 +128,15 @@ export default function App() {
     setRunStatus("Connecting");
     void streamRunEvents(token, runId, controller.signal, (event) => {
       setEvents((previous) => [...previous, event]);
-      setRunStatus(event.type === "done" ? "Completed" : event.type === "error" ? "Error" : "Running");
+      setRunStatus(
+        event.type === "done"
+          ? (typeof event.detail.status === "string" ? event.detail.status : "Completed")
+          : event.type === "error"
+            ? "Error"
+            : event.type === "approval_needed"
+              ? "Awaiting approval"
+              : "Running",
+      );
       if (event.type === "question") setQuestions((previous) => [...previous, event]);
       if (event.type === "approval_needed") setApproval(event);
     }).then(async () => {
@@ -267,20 +275,19 @@ export default function App() {
     try {
       const result = await api.whatif(token, current.idea_id, dimension, newScore);
       setSelectedVerdict(result.verdict);
-      setRunResult(result.verdict);
       setNotice(`What-if saved as version ${result.version}.`);
     } catch (reason) {
       reportError(reason);
     }
   }
 
-  async function challenge(claimId: string): Promise<boolean | undefined> {
+  async function challenge(claimId: string) {
     const current = verdictFromRun ?? selectedVerdict;
     if (!token || !current) return undefined;
     try {
       const result = await api.challenge(token, current.idea_id, claimId);
-      setNotice(result.accepted ? "Claim defended by the critic." : "Claim removed by the critic.");
-      return result.accepted;
+      setNotice(result.accepted ? "Objection accepted by the critic." : "Claim defended by the critic.");
+      return result;
     } catch (reason) {
       reportError(reason);
       return undefined;
@@ -382,9 +389,11 @@ export default function App() {
                   const verdict = getRunVerdict(idea);
                   const title = String(idea.name ?? idea.title ?? `Idea ${index + 1}`);
                   const reason = String(idea.summary ?? idea.reason ?? "Open the verdict to review the available evidence.");
+                  const verdictLabel = verdict?.verdict ??
+                    (typeof idea.verdict === "string" ? idea.verdict : "Review");
                   return <button className="idea-result card" type="button" key={String(idea.id ?? index)} onClick={() => verdict && setSelectedVerdict(verdict)}>
                     <span className="rank">#{index + 1}</span><span className="idea-result-copy"><strong>{title}</strong><small>{reason}</small></span>
-                    <span className={`badge badge-${String(idea.verdict ?? verdict?.verdict ?? "unrated").toLowerCase().replaceAll("_", "-")}`}>{String(idea.verdict ?? verdict?.verdict ?? "Review")}</span>
+                    <span className={`badge badge-${verdictLabel.toLowerCase().replaceAll("_", "-")}`}>{verdictLabel}</span>
                   </button>;
                 })}
               </section>

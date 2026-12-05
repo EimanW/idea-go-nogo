@@ -1,4 +1,4 @@
-import type { Idea, StudentProfile, StreamEvent, Verdict } from "./types";
+import type { ChallengeResult, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
 
 declare global {
   interface Window {
@@ -102,7 +102,7 @@ export const api = {
       { method: "POST", body: JSON.stringify({ dimension, new_score }) },
     ),
   challenge: (token: string, ideaId: string, claim_id: string) =>
-    request<{ accepted: boolean }>(
+    request<ChallengeResult>(
       `/ideas/${encodeURIComponent(ideaId)}/challenge`,
       token,
       { method: "POST", body: JSON.stringify({ claim_id }) },

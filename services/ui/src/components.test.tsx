@@ -88,11 +88,31 @@ describe("VerdictCard", () => {
     expect(onWhatIf).toHaveBeenCalledWith("competition", 3);
   });
 
-  it("reports a challenged claim as removed when the critic rejects it", async () => {
+  it("reports when a challenged claim is defended", async () => {
     const user = userEvent.setup();
     render(<VerdictCard verdict={makeVerdict("GO")} onChallenge={() => false} />);
     await user.click(screen.getAllByRole("button", { name: "Challenge" })[0]);
-    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    expect(await screen.findByText("Claim defended")).toBeInTheDocument();
+  });
+
+  it("shows why an objection was accepted", async () => {
+    const user = userEvent.setup();
+    render(
+      <VerdictCard
+        verdict={makeVerdict("GO")}
+        onChallenge={() => ({
+          accepted: true,
+          reason: "Evidence does not support this claim.",
+          dimension: "demand_pain",
+          score_before: 3.5,
+          score_after: 3,
+          confidence_before: 0.9,
+          confidence_after: 0.8,
+        })}
+      />,
+    );
+    await user.click(screen.getAllByRole("button", { name: "Challenge" })[0]);
+    expect(await screen.findByText(/Objection accepted: Evidence does not support this claim/)).toBeInTheDocument();
   });
 
   it("links matching evidence items and marks unmatched ids as missing", () => {
@@ -127,6 +147,7 @@ describe("ApprovalModal", () => {
     };
     const onDecision = vi.fn();
     const { rerender } = render(<ApprovalModal event={event} onDecision={onDecision} />);
+    expect(screen.getByText("$1.00")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Approve" }));
     expect(onDecision).toHaveBeenLastCalledWith(true);
     rerender(<ApprovalModal event={event} onDecision={onDecision} />);

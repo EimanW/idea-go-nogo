@@ -95,8 +95,8 @@ class FakeGatewayRepository:
         self,
         version_id: str,
         verdict: str,
-        score: float,
-        confidence: float,
+        score: float | None,
+        confidence: float | None,
         payload: dict[str, Any],
         dimension_scores: Sequence[DimensionScore],
     ) -> VerdictRecord:
@@ -366,29 +366,141 @@ def test_discover_validate_events_and_approval(
             "/discover", headers=headers, json={"query": "education tools"}
         )
         run_id = discover.json()["run_id"]
+        waiting = client.get(f"/runs/{run_id}", headers=headers)
+        approval = client.post(
+            f"/runs/{run_id}/approve", headers=headers, json={"approve": True}
+        )
         event_response = client.get(f"/runs/{run_id}/events", headers=headers)
         events = [
             json.loads(line.removeprefix("data: "))
             for line in event_response.text.splitlines()
             if line.startswith("data: ")
         ]
-        approval = client.post(
-            f"/runs/{run_id}/approve", headers=headers, json={"approve": True}
-        )
 
     assert discover.status_code == 200
+    assert waiting.json()["status"] == "awaiting_approval"
     assert [event["type"] for event in events] == [
         "agent_started",
         "tool_call",
         "tool_call",
+        "question",
         "spend",
         "spend",
         "approval_needed",
         "done",
     ]
+    approval_event = next(event for event in events if event["type"] == "approval_needed")
+    assert approval_event["detail"]["budget"] == 0.25
+    assert approval_event["detail"]["estimated_cost"] > approval_event["detail"]["budget"]
     assert approval.json()["accepted"] is True
     assert repository.approvals[0].decision == "approved"
     assert len(downstream.forwarded) == 1
+
+
+def test_discover_persists_four_ranked_ideas_and_verdicts(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    repository, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "discovery@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        response = client.post(
+            "/discover", headers=headers, json={"query": "education tools"}
+        )
+        run = client.get(f"/runs/{response.json()['run_id']}", headers=headers).json()
+        ideas = run["result"]["ideas"]
+        history = client.get("/ideas", headers=headers).json()
+
+    assert response.status_code == 200
+    assert len(ideas) == 4
+    assert len({idea["title"] for idea in ideas}) == 4
+    assert all(idea["reason"] for idea in ideas)
+    assert [idea["verdict"]["verdict"] for idea in ideas] == [
+        "GO",
+        "GO",
+        "PIVOT",
+        "NO-GO",
+    ]
+    assert all(
+        score["reason"].strip()
+        for idea in ideas
+        for score in idea["verdict"]["scores"]
+    )
+    assert ideas[1]["verdict"]["score"] == 70.5
+    assert ideas[3]["verdict"]["gate_reasons"]["feasibility"] == (
+        "Needs 400h, you have 240h."
+    )
+    assert len(history) == len(repository.ideas) == 4
+    assert len(repository.versions) == 4
+    assert len(repository.verdicts) == 4
+
+
+@pytest.mark.parametrize(
+    ("idea_text", "expected_verdict", "expected_gate"),
+    [
+        ("A thin niche idea", "INSUFFICIENT_EVIDENCE", "evidence"),
+        ("A huge campus platform", "NO-GO", "feasibility"),
+        ("A pivot in student study groups", "PIVOT", None),
+        ("A student learning planner", "GO", None),
+    ],
+)
+def test_validate_selects_fake_verdict_from_idea_text(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+    idea_text: str,
+    expected_verdict: str,
+    expected_gate: str | None,
+) -> None:
+    repository, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, f"{expected_verdict.lower()}@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        response = client.post(
+            "/validate", headers=headers, json={"idea_text": idea_text}
+        )
+        run = client.get(f"/runs/{response.json()['run_id']}", headers=headers).json()
+
+    verdict = run["result"]
+    assert verdict["verdict"] == expected_verdict
+    if expected_gate is not None:
+        assert verdict["scores"] == []
+        assert verdict["score"] is None
+        assert verdict["stability"] == "STABLE"
+        assert expected_gate in verdict["gate_reasons"]
+        assert len(repository.verdicts) == 1
+        assert next(iter(repository.verdicts.values())).score is None
+    elif expected_verdict == "PIVOT":
+        assert verdict["what_would_make_go"]
+        assert verdict["score"] is not None
+    else:
+        assert verdict["score"] == 70.5
+
+
+def test_declined_approval_ends_run_as_declined(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    _, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "decline@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        response = client.post(
+            "/discover", headers=headers, json={"query": "education tools"}
+        )
+        run_id = response.json()["run_id"]
+        approval = client.post(
+            f"/runs/{run_id}/approve", headers=headers, json={"approve": False}
+        )
+        events_response = client.get(f"/runs/{run_id}/events", headers=headers)
+        final_run = client.get(f"/runs/{run_id}", headers=headers).json()
+
+    assert approval.json()["status"] == "declined"
+    assert final_run["status"] == "declined"
+    assert '"status": "declined"' in events_response.text
 
 
 def test_validate_uses_canned_worked_example_and_metrics(
@@ -460,7 +572,7 @@ def test_ideas_challenge_whatif_and_compare(
         challenge = client.post(
             f"/ideas/{idea_id}/challenge",
             headers=headers,
-            json={"claim_id": "claim-1"},
+            json={"claim_id": "card_0001#c1"},
         )
         whatif = client.post(
             f"/ideas/{idea_id}/whatif",
@@ -491,7 +603,7 @@ def test_ideas_challenge_whatif_and_compare(
     assert whatif.json()["verdict"]["score"] == 73.5
     assert whatif.json()["verdict"]["stability"] == "STABLE"
     assert [version["version"] for version in versions] == [1, 2]
-    assert second.json()["cache_hit"] is True
+    assert second.json()["cache_hit"] is False
     assert comparison.status_code == 200
     assert set(comparison.json()["dimensions"]) == {
         "demand_pain",

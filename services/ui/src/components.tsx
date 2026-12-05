@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Dimension, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
+import type { ChallengeResult, Dimension, Idea, StudentProfile, StreamEvent, Verdict } from "./types";
 
 const DIMENSIONS: Dimension[] = [
   "demand_pain",
@@ -23,7 +23,7 @@ export function VerdictCard({
   verdict: Verdict;
   ideaTitle?: string;
   onWhatIf?: (dimension: Dimension, score: number) => void;
-  onChallenge?: (claimId: string) => boolean | void | Promise<boolean | void>;
+  onChallenge?: (claimId: string) => ChallengeResult | boolean | void | Promise<ChallengeResult | boolean | void>;
 }) {
   const [challenged, setChallenged] = useState<Record<string, string>>({});
   const [showGoOptions, setShowGoOptions] = useState(false);
@@ -116,12 +116,16 @@ export function VerdictCard({
                                   className="text-button"
                                   type="button"
                                   onClick={async () => {
-                                    const defended = await onChallenge(evidenceId);
+                                    const result = await onChallenge(evidenceId);
                                     setChallenged((previous) => ({
                                       ...previous,
-                                      [evidenceId]: defended === undefined
+                                      [evidenceId]: result === undefined
                                         ? "Challenge submitted"
-                                        : defended ? "Defended" : "Removed",
+                                        : typeof result === "boolean"
+                                          ? result ? "Objection accepted" : "Claim defended"
+                                          : result.accepted
+                                            ? `Objection accepted: ${result.reason}`
+                                            : `Claim defended: ${result.reason}`,
                                     }));
                                   }}
                                 >

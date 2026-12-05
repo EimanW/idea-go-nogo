@@ -1,3 +1,4 @@
+import math
 import os
 from dataclasses import dataclass
 
@@ -15,6 +16,7 @@ class Settings:
     max_body_bytes: int
     fake_downstream: bool
     rubric_version: str
+    run_budget_usd: float = 0.25
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -29,6 +31,7 @@ class Settings:
         max_body_value = os.environ.get("MAX_BODY_BYTES")
         fake_downstream_value = os.environ.get("FAKE_DOWNSTREAM")
         rubric_version = os.environ.get("RUBRIC_VERSION")
+        run_budget_value = os.environ.get("RUN_BUDGET_USD", "0.25")
         if not database_url:
             raise ValueError("DATABASE_URL must be set")
         if not redis_url:
@@ -51,6 +54,12 @@ class Settings:
             raise ValueError("FAKE_DOWNSTREAM must be set")
         if not rubric_version:
             raise ValueError("RUBRIC_VERSION must be set")
+        try:
+            run_budget_usd = float(run_budget_value)
+        except ValueError as exc:
+            raise ValueError("RUN_BUDGET_USD must be a number") from exc
+        if not math.isfinite(run_budget_usd) or run_budget_usd < 0:
+            raise ValueError("RUN_BUDGET_USD must be finite and non-negative")
         try:
             cache_ttl_seconds = int(ttl_value)
         except ValueError as exc:
@@ -80,4 +89,5 @@ class Settings:
             max_body_bytes=max_body_bytes,
             fake_downstream=fake_downstream_value.lower() == "true",
             rubric_version=rubric_version,
+            run_budget_usd=run_budget_usd,
         )

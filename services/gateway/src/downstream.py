@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from threading import Condition
 from typing import Protocol
 
 import httpx
@@ -9,6 +10,7 @@ from schemas import (
     DimensionScore,
     EvidenceItem,
     Sensitivity,
+    StudentProfile,
     Verdict,
     VerdictFlip,
     VerdictGate,
@@ -54,6 +56,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=3.5,
             confidence=0.9,
             evidence_ids=["card_0001#c1"],
+            reason="card_0001#c1 supports the demand-pain estimate.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -62,6 +65,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=2.0,
             confidence=0.9,
             evidence_ids=["card_0001#c2"],
+            reason="card_0001#c2 documents existing alternatives.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -70,6 +74,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=3.0,
             confidence=0.9,
             evidence_ids=["card_0001#c3"],
+            reason="card_0001#c3 supports a focused student niche.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -78,6 +83,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=4.0,
             confidence=0.9,
             evidence_ids=["card_0001#c4"],
+            reason="card_0001#c4 supports a manageable first release.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -86,6 +92,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=3.5,
             confidence=0.9,
             evidence_ids=["card_0001#c5"],
+            reason="card_0001#c5 identifies a privacy risk.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -94,6 +101,7 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
             score=4.5,
             confidence=0.9,
             evidence_ids=["card_0001#c6"],
+            reason="card_0001#c6 supports a useful learning opportunity.",
             rubric_version="r1",
             model="scorer-v1",
         ),
@@ -192,31 +200,197 @@ def canned_verdict(idea_id: str = "idea-canned", version: int = 1) -> Verdict:
     )
 
 
+def _calculate_fake_verdict(
+    scores: list[DimensionScore],
+    idea_id: str,
+    version: int,
+    run_id: str,
+    evidence: list[EvidenceItem],
+) -> Verdict:
+    from services.verdict.src.config import load_config
+    from services.verdict.src.engine import calculate_verdict
+    from services.verdict.src.models import EvidenceSummary, VerdictRequest
+
+    profile = StudentProfile(
+        user_id="fake-user",
+        skills=["python", "research"],
+        hours_per_week=10,
+        weeks_available=12,
+        team_size=2,
+        compute="laptop",
+        goal="portfolio",
+        interests=["education"],
+    )
+    source_count = len({item.source for item in evidence})
+    request = VerdictRequest(
+        idea_id=idea_id,
+        version=version,
+        run_id=run_id,
+        profile=profile,
+        scores=scores,
+        evidence_summary=EvidenceSummary(
+            n_sources=max(5, source_count),
+            n_platforms=max(3, source_count),
+        ),
+        effort_hours_estimate=100,
+        risk_blockers=[],
+        duplicate_product=None,
+        accepted_objections=[],
+    )
+    verdict = calculate_verdict(request, load_config())
+    return verdict.model_copy(update={"evidence": evidence})
+
+
+def _pivot_verdict(idea_id: str, version: int, run_id: str) -> Verdict:
+    baseline = canned_verdict(idea_id, version)
+    scores = [
+        score.model_copy(update={"score": 3.0})
+        if score.dimension == Dimension.DEMAND_PAIN
+        else score
+        for score in baseline.scores
+    ]
+    return _calculate_fake_verdict(
+        scores, idea_id, version, run_id, baseline.evidence
+    )
+
+
+def _stable_verdict(idea_id: str, version: int, run_id: str) -> Verdict:
+    baseline = canned_verdict(idea_id, version)
+    scores = [score.model_copy(update={"score": 4.0}) for score in baseline.scores]
+    return _calculate_fake_verdict(
+        scores, idea_id, version, run_id, baseline.evidence
+    )
+
+
+def _feasibility_no_go(idea_id: str, version: int, run_id: str) -> Verdict:
+    baseline = canned_verdict(idea_id, version)
+    return baseline.model_copy(
+        update={
+            "run_id": run_id,
+            "verdict": "NO-GO",
+            "stability": "STABLE",
+            "score": None,
+            "confidence": None,
+            "gates": VerdictGate(
+                evidence="pass", feasibility="fail", risk="pass", duplicate="pass"
+            ),
+            "gate_reasons": {"feasibility": "Needs 400h, you have 240h."},
+            "scores": [],
+            "evidence": [],
+            "weakest_dimension": None,
+            "what_would_make_go": [],
+            "sensitivity": Sensitivity(runs=0, flipped=False, flips=[]),
+        }
+    )
+
+
 class FakeOrchestratorClient:
-    def __init__(self) -> None:
+    def __init__(self, run_budget_usd: float = 0.25) -> None:
         self._runs: dict[str, dict[str, object]] = {}
         self.forwarded: list[tuple[str, dict[str, object]]] = []
+        self._run_budget_usd = run_budget_usd
+        self._approval_condition = Condition()
+        self._approval_decisions: dict[str, bool] = {}
+        self._idea_verdicts: dict[str, Verdict] = {}
 
-    def _start(self, run_id: str, payload: dict[str, object]) -> dict[str, object]:
+    def _start(
+        self, run_id: str, payload: dict[str, object], result: dict[str, object]
+    ) -> dict[str, object]:
         run: dict[str, object] = {
             "run_id": run_id,
-            "status": "completed",
-            "result": canned_verdict().model_dump(mode="json"),
+            "status": "awaiting_approval",
+            "result": result,
         }
-        self._runs[run_id] = run
+        with self._approval_condition:
+            self._runs[run_id] = run
+            self._approval_decisions.pop(run_id, None)
         self.forwarded.append((run_id, payload))
         return run
 
     def start_discover(
         self, run_id: str, user_id: str, query: str
     ) -> dict[str, object]:
+        ideas: list[dict[str, object]] = [
+            {
+                "id": "fake-stable-go",
+                "title": "Campus Study Pods",
+                "reason": "Students can find small, course-specific study groups.",
+                "text": "A lightweight way to find course-specific study groups.",
+                "verdict": _stable_verdict("fake-stable-go", 1, run_id).model_dump(
+                    mode="json"
+                ),
+            },
+            {
+                "id": "fake-borderline-go",
+                "title": "Study Planner for Busy Students",
+                "reason": "A focused planner addresses a recurring scheduling pain.",
+                "text": "A student learning planner with shared study schedules.",
+                "verdict": canned_verdict(
+                    "fake-borderline-go", 1
+                ).model_copy(update={"run_id": run_id}).model_dump(mode="json"),
+            },
+            {
+                "id": "fake-pivot",
+                "title": "Peer Accountability Circles",
+                "reason": "A small score lift could make peer accountability viable.",
+                "text": "A peer-accountability idea that may need a pivot.",
+                "verdict": _pivot_verdict("fake-pivot", 1, run_id).model_dump(
+                    mode="json"
+                ),
+            },
+            {
+                "id": "fake-no-go",
+                "title": "All-in-One Campus Platform",
+                "reason": "The proposed first release exceeds the available build time.",
+                "text": "A huge campus platform requiring 400 hours to build.",
+                "verdict": _feasibility_no_go("fake-no-go", 1, run_id).model_dump(
+                    mode="json"
+                ),
+            },
+        ]
         return self._start(
-            run_id, {"kind": "discover", "user_id": user_id, "query": query}
+            run_id,
+            {"kind": "discover", "user_id": user_id, "query": query},
+            {"ideas": ideas},
         )
 
     def start_validate(
         self, run_id: str, user_id: str, idea_id: str, idea_text: str
     ) -> dict[str, object]:
+        normalized_text = idea_text.casefold()
+        if "thin" in normalized_text or "niche" in normalized_text:
+            verdict = canned_verdict(idea_id, 1).model_copy(
+                update={
+                    "run_id": run_id,
+                    "verdict": "INSUFFICIENT_EVIDENCE",
+                    "stability": "STABLE",
+                    "score": None,
+                    "confidence": None,
+                    "gates": VerdictGate(
+                        evidence="fail",
+                        feasibility="pass",
+                        risk="pass",
+                        duplicate="pass",
+                    ),
+                    "gate_reasons": {
+                        "evidence": "2 sources on 1 platform, need 3 on 2."
+                    },
+                    "scores": [],
+                    "evidence": [],
+                    "weakest_dimension": None,
+                    "what_would_make_go": [],
+                    "sensitivity": Sensitivity(runs=0, flipped=False, flips=[]),
+                }
+            )
+        elif "huge" in normalized_text or "platform" in normalized_text:
+            verdict = _feasibility_no_go(idea_id, 1, run_id)
+        elif "pivot" in normalized_text:
+            verdict = _pivot_verdict(idea_id, 1, run_id)
+        else:
+            verdict = canned_verdict(idea_id, 1).model_copy(
+                update={"run_id": run_id}
+            )
+        self._idea_verdicts[idea_id] = verdict
         return self._start(
             run_id,
             {
@@ -225,22 +399,52 @@ class FakeOrchestratorClient:
                 "idea_id": idea_id,
                 "idea_text": idea_text,
             },
+            verdict.model_dump(mode="json"),
         )
 
     def get_run(self, run_id: str) -> dict[str, object] | None:
-        return self._runs.get(run_id)
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            return dict(run) if run is not None else None
+
+    def register_idea_verdict(self, idea_id: str, verdict: Verdict) -> None:
+        self._idea_verdicts[idea_id] = verdict
+
+    def set_run_result(
+        self, run_id: str, status: str, result: dict[str, object] | None
+    ) -> None:
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            if run is not None:
+                run["status"] = status
+                run["result"] = result
 
     def stream_events(self, run_id: str) -> Iterator[StreamEvent]:
-        del run_id
         now = datetime.now(UTC)
+        estimated_cost = max(
+            self._run_budget_usd + 0.25, self._run_budget_usd * 1.5
+        )
         sequence: list[tuple[str, str, dict[str, object], float]] = [
             ("agent_started", "orchestrator", {"step": "analysis"}, 0.0),
             ("tool_call", "scout", {"tool": "search", "query": "student ideas"}, 0.0),
             ("tool_call", "scout", {"tool": "fetch", "items": 3}, 0.0),
+            (
+                "question",
+                "clarifier",
+                {
+                    "question_id": "q1",
+                    "question": "Which students should this idea serve first?",
+                },
+                0.0,
+            ),
             ("spend", "orchestrator", {"delta_usd": 0.01}, 0.01),
             ("spend", "orchestrator", {"delta_usd": 0.02}, 0.03),
-            ("approval_needed", "orchestrator", {"estimated_cost": 0.03}, 0.03),
-            ("done", "verdict", {"verdict": "GO"}, 0.03),
+            (
+                "approval_needed",
+                "orchestrator",
+                {"estimated_cost": estimated_cost, "budget": self._run_budget_usd},
+                0.03,
+            ),
         ]
         for offset, (event_type, agent, detail, cost) in enumerate(sequence):
             yield StreamEvent(
@@ -250,6 +454,23 @@ class FakeOrchestratorClient:
                 cost_usd_total=cost,
                 ts=now + timedelta(milliseconds=offset),
             )
+        with self._approval_condition:
+            if not self._approval_condition.wait_for(
+                lambda: run_id in self._approval_decisions, timeout=900
+            ):
+                return
+            approved = self._approval_decisions[run_id]
+            run = self._runs[run_id]
+            final_status = "completed" if approved else "declined"
+            run["status"] = final_status
+            result = run["result"]
+        yield StreamEvent(
+            type="done",
+            agent="verdict",
+            detail={"status": final_status, "result": result},
+            cost_usd_total=0.03,
+            ts=now + timedelta(milliseconds=len(sequence)),
+        )
 
     def answer(
         self, run_id: str, question_id: str, answer: str
@@ -257,10 +478,61 @@ class FakeOrchestratorClient:
         return {"run_id": run_id, "question_id": question_id, "accepted": bool(answer)}
 
     def approve(self, run_id: str, approve: bool) -> dict[str, object]:
-        return {"run_id": run_id, "accepted": approve}
+        with self._approval_condition:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ValueError("Run not found")
+            status = "running" if approve else "declined"
+            run["status"] = status
+            self._approval_decisions[run_id] = approve
+            self._approval_condition.notify_all()
+        return {"run_id": run_id, "accepted": approve, "status": status}
 
     def challenge(self, idea_id: str, claim_id: str) -> dict[str, object]:
-        return {"idea_id": idea_id, "claim_id": claim_id, "accepted": True}
+        verdict = self._idea_verdicts.get(idea_id)
+        cited_score = (
+            next(
+                (
+                    score
+                    for score in verdict.scores
+                    if claim_id in score.evidence_ids
+                ),
+                None,
+            )
+            if verdict is not None
+            else None
+        )
+        accepted = (
+            cited_score is not None
+            and cited_score.score is not None
+            and not claim_id.endswith(("#c2", "#c4", "#c6"))
+        )
+        if accepted and cited_score is not None and cited_score.score is not None:
+            return {
+                "idea_id": idea_id,
+                "claim_id": claim_id,
+                "accepted": True,
+                "dimension": cited_score.dimension.value,
+                "score_before": cited_score.score,
+                "score_after": max(0.0, cited_score.score - 0.5),
+                "confidence_before": cited_score.confidence,
+                "confidence_after": max(0.0, cited_score.confidence - 0.1),
+                "reason": (
+                    f"Objection accepted: {claim_id} does not sufficiently support "
+                    f"the {cited_score.dimension.value} claim."
+                ),
+            }
+        reason = (
+            f"Claim defended: {claim_id} is supported by the cited evidence."
+            if cited_score is not None
+            else f"Claim defended: no matching evidence was found for {claim_id}."
+        )
+        return {
+            "idea_id": idea_id,
+            "claim_id": claim_id,
+            "accepted": False,
+            "reason": reason,
+        }
 
     def whatif(
         self,
@@ -269,41 +541,30 @@ class FakeOrchestratorClient:
         dimension: Dimension,
         new_score: float,
     ) -> Verdict:
-        verdict = canned_verdict(idea_id, version)
-        updated_scores = [
+        return self.whatif_from_verdict(
+            idea_id, version, dimension, new_score, canned_verdict(idea_id, version)
+        )
+
+    def whatif_from_verdict(
+        self,
+        idea_id: str,
+        version: int,
+        dimension: Dimension,
+        new_score: float,
+        baseline: Verdict,
+    ) -> Verdict:
+        if baseline.score is None or not baseline.scores:
+            raise ValueError("A scored baseline verdict is required for what-if")
+        if not any(score.dimension == dimension for score in baseline.scores):
+            raise ValueError(f"Baseline verdict has no {dimension.value} score")
+        scores = [
             score.model_copy(update={"score": new_score})
             if score.dimension == dimension
             else score
-            for score in verdict.scores
+            for score in baseline.scores
         ]
-        old_score = next(
-            score.score for score in verdict.scores if score.dimension == dimension
-        )
-        if old_score is None:
-            raise ValueError("Canned verdict is missing a dimension score")
-        revised_score = verdict.score
-        if revised_score is not None:
-            revised_score += verdict.weights[dimension] * (new_score - old_score) / 5
-        revised_verdict = (
-            "GO"
-            if revised_score is not None and revised_score >= 70
-            else "PIVOT"
-            if revised_score is not None and revised_score >= 50
-            else "NO-GO"
-        )
-        stable = revised_score is not None and revised_score >= 73.5
-        return verdict.model_copy(
-            update={
-                "scores": updated_scores,
-                "score": revised_score,
-                "verdict": revised_verdict,
-                "stability": "STABLE" if stable else "BORDERLINE",
-                "sensitivity": Sensitivity(
-                    runs=14,
-                    flipped=not stable,
-                    flips=[] if stable else verdict.sensitivity.flips,
-                ),
-            }
+        return _calculate_fake_verdict(
+            scores, idea_id, version, baseline.run_id, baseline.evidence
         )
 
 
