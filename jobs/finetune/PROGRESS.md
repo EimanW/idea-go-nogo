@@ -137,3 +137,6 @@ Status: in progress. No model results yet.
 - `git fetch origin` succeeded and fetched protected `origin/dev`. The upstream dev tip is already an ancestor. Rebase after pipeline artifact commits.
 - Added Gemini REST support, incl. thought-token cost and separate cached model/provider configuration. Hosted result remains pending. No credentials used.
 - Started detached `docker build -f services/scorer/Dockerfile -t m10-scorer:local .` (PID 93906; logs/scorer_build.log).
+- Gemini REST mocked test verifies the authentication header is separate from the URL, conversation roles, thought exclusion from text, and thought inclusion in billed tokens. 20 model-free tests passed.
+- Installed MLX GGUF converter labels the tokenizer as SentencePiece and omits BPE merges in its metadata. Llama 3.2 uses a BPE tokenizer. Downloading pinned llama.cpp converter source through pip so a compatible GGUF can be produced if native export fails or emits incompatible metadata.
+- Started `caffeinate -i -w 55209` to keep this detached run active during idle periods.
