@@ -120,7 +120,11 @@ def label_rubric(idea, profile, evidence, dimension):
                         return {
                             "score": level / 2,
                             "confidence": 0.7,
-                            "evidence_ids": [e["evidence_id"] for e in evidence if clause in e["quote"].split("; ")],
+                            "evidence_ids": [
+                                e["evidence_id"]
+                                for e in evidence
+                                if clause in e["quote"].split("; ")
+                            ],
                             "reason": phrase,
                         }
     return {

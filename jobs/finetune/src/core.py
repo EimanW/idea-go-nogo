@@ -159,8 +159,12 @@ def metrics(rows: list[dict], outputs: list[dict]) -> dict:
         "n": len(rows),
         "scored_labels": len(errors),
         "schema_valid_numeric_outputs": len(valid_errors),
-        "schema_valid_only_mae": sum(valid_errors) / len(valid_errors) if valid_errors else None,
-        "schema_valid_only_mae_per_dimension": {d: sum(v)/len(v) if v else None for d, v in valid_by_dim.items()},
+        "schema_valid_only_mae": sum(valid_errors) / len(valid_errors)
+        if valid_errors
+        else None,
+        "schema_valid_only_mae_per_dimension": {
+            d: sum(v) / len(v) if v else None for d, v in valid_by_dim.items()
+        },
         "json_valid_rate": syntax / len(rows),
         "schema_valid_rate": valid / len(rows),
         "overall_mae": sum(errors) / len(errors) if errors else None,

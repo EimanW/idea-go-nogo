@@ -89,9 +89,42 @@ def test_metrics():
     ]
     actual = metrics(rows, outputs)
     assert actual["overall_mae"] == 3.0
+    assert actual["schema_valid_only_mae"] == 1.0
+    assert actual["schema_valid_numeric_outputs"] == 1
     assert actual["within_1_accuracy"] == 0.5
     assert actual["json_valid_rate"] == 0.5
     assert actual["schema_valid_rate"] == 0.5
     assert actual["real_evidence_id_share"] == 1.0
     assert actual["mean_latency_seconds"] == 3.0
     assert actual["cost_per_score_usd"] == 0
+
+
+def test_no_valid_only_mae():
+    rows = build()["test"][:1]
+    actual = metrics(rows, [{"text": "broken", "latency_seconds": 1, "cost_usd": 0}])
+    assert actual["schema_valid_only_mae"] is None
+    assert actual["schema_valid_numeric_outputs"] == 0
+
+
+def test_human_override(tmp_path):
+    import csv
+    from scripts.eval import apply_labels
+
+    rows = build()["test"][:1]
+    path = tmp_path / "checked.csv"
+    with path.open("w") as f:
+        writer = csv.DictWriter(
+            f, fieldnames=["id", "human_score", "human_reason", "checked"]
+        )
+        writer.writeheader()
+        writer.writerow(
+            {
+                "id": rows[0]["id"],
+                "human_score": "1.5",
+                "human_reason": "Reviewed",
+                "checked": "true",
+            }
+        )
+    updated, count = apply_labels(rows, path)
+    assert count == 1 and updated[0]["label"]["score"] == 1.5
+    assert updated[0]["hand_checked"] is True

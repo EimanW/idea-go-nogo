@@ -17,7 +17,7 @@ Current: prior pipeline stopped during baseline; NO TRAINING occurred. Downloade
 - [ ] Push branch and open PR without merging
 
 ## Decisions / missing source
-- Official Section 5.1 table is not present in this repository or supplied text. Use explicit provisional higher-is-better 0–5 anchors consistent with the supplied dimension meanings; flag exact table reconciliation for human review, never claim verbatim conformity.
+- Official Section 5.1 level-5 anchors were subsequently supplied by the user and are now implemented; levels 0–4 scale down from them.
 - All evidence is synthetic, clearly identified as such; URLs are plausible source landing pages and are not evidence of verified claims.
 - User explicitly authorized jobs/finetune, rubrics, eval, services/scorer and k8s edits.
 - 60 ideas × 6 dimensions = 360 examples; 48 training-pool ideas / 12 test ideas; 5 of 48 reserved for validation, leaving 43 actual training ideas.
@@ -122,3 +122,5 @@ Status: in progress. No model results yet.
 - `.venv/bin/python jobs/finetune/scripts/make_dataset.py --force`; `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q`: 17 passed.
 
 - Official-anchor pipeline launched 2026-12-06T03:14:22.640755+05:00, detached PID 55209. Same nohup command with start_new_session=True; dataset/model downloads reuse validated cache.
+- Removed provisional wording from active README, ADR and report generator after official anchors arrived. Historical log entries describe the superseded state only.
+- Added valid-only MAE denominator and explicit n/a handling; added model-free tests for valid-only math and human CSV overrides. 19 tests pass; Ruff clean.

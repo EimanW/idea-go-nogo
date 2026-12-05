@@ -50,16 +50,20 @@ def main():
             "Base and tuned use identical per-dimension prompts and greedy generation."
         ),
         "",
-        "| Run | MAE | Within 1 | Valid JSON | Schema valid | Real cited ids | Latency s/score | USD/score | Verdict agreement |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Run | Penalized MAE | Valid-only MAE (n) | Within 1 | Valid JSON | Schema valid | Real cited ids | Latency s/score | USD/score | Verdict agreement |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name, r in runs.items():
         if "status" in r:
-            lines.append("| hosted | " + r["status"] + " | — | — | — | — | — | — | — |")
+            lines.append(
+                "| hosted | " + r["status"] + " | — | — | — | — | — | — | — | — |"
+            )
             continue
         cells = [
             name,
             number(r["overall_mae"]),
+            number(r["schema_valid_only_mae"])
+            + f" ({r['schema_valid_numeric_outputs']})",
             number(r["within_1_accuracy"], True),
             number(r["json_valid_rate"], True),
             number(r["schema_valid_rate"], True),
@@ -75,7 +79,7 @@ def main():
         "",
         (
             "MAE uses numeric draft labels; invalid or unsupported predictions incur error 5. "
-            "Gold abstentions are excluded from MAE and scored separately for abstention accuracy. "
+            "Valid-only MAE excludes invalid responses and predicted abstentions and reports its denominator; n/a means zero eligible outputs. Gold abstentions are excluded from MAE and scored separately for abstention accuracy. "
             "Real-id share is micro-averaged over all cited ids, including malformed predictions; "
             "no citations means n/a, not 100%. JSON syntax and full schema validity are distinct. "
             "Latency excludes model loading. Local API cost is zero; this excludes electricity/hardware."
@@ -179,8 +183,8 @@ def main():
         ),
         "",
         (
-            "Evidence and source URLs are synthetic fixtures, not verified facts. Provisional rubric anchors "
-            "require reconciliation with the unavailable official Section 5.1 table. Shared signal families "
+            "Evidence and source URLs are synthetic fixtures, not verified facts. Official Section 5.1 level-5 anchors "
+            "were supplied by the user and are implemented in the versioned rubrics. Shared signal families "
             "make this a rubric-imitation test, not a real-world validity claim. Model-selection feedback "
             "on the small test set introduces selection bias. Production M11 still owns final verdicts."
         ),

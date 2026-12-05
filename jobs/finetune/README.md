@@ -4,9 +4,9 @@ Fine-tune Llama-3.2-1B-Instruct-4bit with MLX on Apple Silicon, then serve the f
 
 ## Dataset and rubric
 
-`make_dataset.py` creates 60 ideas × six dimensions = 360 examples, with one example per (idea, evidence set, dimension). Each idea has three synthetic evidence cards with ids `card_XXXX#cN`, source, quote and URL. Ten domains and varied student profiles are represented. All eleven scores 0–5 in half steps occur in each dimension. Missing supporting evidence produces score null, confidence 0, evidence_ids []. Quotes for supported scores map transparently to integer anchors or an explicit transition between adjacent anchors; draft confidence is 0.7, not calibrated.
+`make_dataset.py` creates 60 ideas × six dimensions = 360 examples, with one example per (idea, evidence set, dimension). Each idea has three synthetic evidence cards with ids `card_XXXX#cN`, source, quote and URL. Ten domains and varied student profiles are represented. All eleven scores 0–5 in half steps occur in each dimension. Missing supporting evidence produces score null, confidence 0, evidence_ids []. Quotes for supported scores map transparently to integer anchors or an explicit transition between adjacent anchors; draft confidence is 0.7, not calibrated. Level-5 claims are corroborated across three distinct synthetic source cards and all supporting ids are cited.
 
-Versioned rubrics are in `rubrics/<dimension>@v1.md`. **The official Section 5.1 table was not included in the supplied materials or repository. Anchors are provisional and must be reconciled with that table by the reviewer.** Competition and risk are higher-is-better (weak competition and low risk). Evidence is explicitly synthetic; source landing-page URLs do not verify the quotes.
+Versioned rubrics are in `rubrics/<dimension>@v1.md`. Level-5 anchors are the official Section 5.1 text supplied by the user; levels 0–4 form a monotonic scale down from those anchors. Competition and risk are higher-is-better (weak competition and low risk). Evidence is explicitly synthetic; source landing-page URLs do not verify the quotes.
 
 The split is by idea: 48 train-pool / 12 test ideas (80/20). Five training-pool ideas are held out for validation, leaving 258 train / 30 valid / 72 test rows. No idea overlaps. Every row includes `hand_checked:false`. `eval/finetune_handcheck.csv` lists all 72 test rows for review; the generator preserves this file unless `--force` is used. The messages follow the prescribed system/user/assistant format; additional metadata is ignored by MLX's chat loader.
 
@@ -31,7 +31,7 @@ Training config: `config/lora.yaml`. Frozen four-bit base, LoRA rank 8, scale 20
 
 ## Evaluation and hand checking
 
-`results/eval.md` contains one comparison table: base 1B, fine-tuned 1B, optional second round and hosted (or pending: no key). Metrics: numeric-label MAE, within 1, JSON syntax validity, full schema validity, share of cited ids that occur in the prompt, mean generation latency and cost per score. Invalid predictions on numeric labels incur error 5; gold abstentions have a separate accuracy metric. No cited ids gives n/a evidence share. Local API cost is zero, excluding electricity/hardware.
+`results/eval.md` contains one comparison table: base 1B, fine-tuned 1B, optional second round and hosted (or pending: no key). Metrics: penalized numeric-label MAE and MAE on schema-valid numeric outputs only (n/a when none), within 1, JSON syntax validity, full schema validity, share of cited ids that occur in the prompt, mean generation latency and cost per score. Invalid predictions on numeric labels incur error 5; gold abstentions have a separate accuracy metric. No cited ids gives n/a evidence share. Local API cost is zero, excluding electricity/hardware.
 
 Derived verdicts group six dimensions per idea with weights 15/15/15/25/10/20, weighted sum / 5; GO ≥70, NO-GO <50, otherwise PIVOT. Groups with gold abstention are ineligible; missing/invalid predicted dimensions count as disagreement. This diagnostic does not replace M11 evidence gates.
 
@@ -63,4 +63,4 @@ Never put keys in repository files. The same optional hosted helper powers draft
 .venv/bin/python -m pytest jobs/finetune services/scorer/tests -q
 ```
 
-Tests never load/download a model. Training uses shared signal families, so disjoint ideas do not guarantee linguistic independence. All labels await human review. Format learning can dominate measured gains over a base model that was not taught this output contract. Source membership is not proof of evidentiary relevance. Tiny synthetic data, uncalibrated confidence, provisional rubric anchors, and test-triggered model selection limit generalization claims. See PROGRESS.md for actual outcomes and unresolved items.
+Tests never load/download a model. Training uses shared signal families, so disjoint ideas do not guarantee linguistic independence. All labels await human review. Format learning can dominate measured gains over a base model that was not taught this output contract. Source membership is not proof of evidentiary relevance. Tiny synthetic data, uncalibrated confidence, and test-triggered model selection limit generalization claims. See PROGRESS.md for actual outcomes and unresolved items.

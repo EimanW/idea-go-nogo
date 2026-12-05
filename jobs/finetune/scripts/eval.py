@@ -133,6 +133,9 @@ def main():
         config=config,
         hand_checked_labels=human_count,
         labels=args.labels,
+        labels_sha256=hashlib.sha256(Path(args.labels).read_bytes()).hexdigest()
+        if args.labels
+        else None,
         label_status="human-reviewed subset plus drafts"
         if human_count
         else "unreviewed synthetic drafts",
