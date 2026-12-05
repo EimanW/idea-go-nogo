@@ -622,6 +622,99 @@ def test_validate_selects_fake_verdict_from_idea_text(
         assert verdict["score"] == 70.5
 
 
+def test_validate_scenarios_are_per_idea_and_do_not_reuse_thin_substrings(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    _, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "scenario-isolation@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+
+        thin = client.post(
+            "/validate",
+            headers=headers,
+            json={
+                "title": "Hostel Laundry Tracker",
+                "idea_text": "Very niche, thin evidence so far",
+            },
+        )
+        thin_run = client.get(
+            f"/runs/{thin.json()['run_id']}", headers=headers
+        ).json()
+        huge = client.post(
+            "/validate",
+            headers=headers,
+            json={
+                "title": "Campus Super App",
+                "idea_text": (
+                    "Huge platform for everything on campus: food, rides, notes, "
+                    "events, payments"
+                ),
+            },
+        )
+        huge_run = client.get(
+            f"/runs/{huge.json()['run_id']}", headers=headers
+        ).json()
+
+    assert thin.status_code == huge.status_code == 200
+    assert thin.json()["cache_hit"] is False
+    assert huge.json()["cache_hit"] is False
+    assert thin.json()["run_id"] != huge.json()["run_id"]
+    assert thin_run["result"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert huge_run["result"]["verdict"] == "NO-GO"
+    assert huge_run["result"]["gates"]["feasibility"] == "fail"
+    assert huge_run["result"]["gate_reasons"]["feasibility"] == (
+        "Needs 400h, you have 240h."
+    )
+
+
+def test_validate_keyword_priority_boundaries_and_title_matching(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    _, _, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "scenario-keywords@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+
+        title_only = client.post(
+            "/validate",
+            headers=headers,
+            json={"title": "Niche Laundry Tool", "idea_text": "Simple reminders"},
+        )
+        overlap = client.post(
+            "/validate",
+            headers=headers,
+            json={
+                "title": "Thin Platform",
+                "idea_text": "A huge platform for campus services",
+            },
+        )
+        embedded_substring = client.post(
+            "/validate",
+            headers=headers,
+            json={"title": "Everything App", "idea_text": "A simple organizer"},
+        )
+        results = [
+            client.get(f"/runs/{response.json()['run_id']}", headers=headers).json()[
+                "result"
+            ]
+            for response in (title_only, overlap, embedded_substring)
+        ]
+
+    assert [result["verdict"] for result in results] == [
+        "INSUFFICIENT_EVIDENCE",
+        "NO-GO",
+        "GO",
+    ]
+    assert results[1]["gate_reasons"]["feasibility"] == (
+        "Needs 400h, you have 240h."
+    )
+
+
 def test_declined_approval_ends_run_as_declined(
     dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
 ) -> None:

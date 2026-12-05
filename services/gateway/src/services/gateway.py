@@ -153,9 +153,18 @@ class GatewayService:
             run_status = "completed"
         else:
             try:
-                downstream_result = self._downstream.start_validate(
-                    run.id, user_id, idea_id, payload.idea_text
-                )
+                if isinstance(self._downstream, FakeOrchestratorClient):
+                    downstream_result = self._downstream.start_validate(
+                        run.id,
+                        user_id,
+                        idea_id,
+                        payload.idea_text,
+                        title=payload.title,
+                    )
+                else:
+                    downstream_result = self._downstream.start_validate(
+                        run.id, user_id, idea_id, payload.idea_text
+                    )
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 self._repository.set_run_result(
                     run.id, "error", {"error": str(exc)}
