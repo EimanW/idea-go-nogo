@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.env
+*.env
+.safetensors
+*.safetensors
+.DS_Store
+models/
