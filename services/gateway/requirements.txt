@@ -5,6 +5,7 @@ httpx==0.28.1
 PyJWT==2.10.1
 psycopg[binary]==3.2.9
 prometheus-client==0.22.1
+PyYAML==6.0.2
 redis==6.2.0
 slowapi==0.1.9
 SQLAlchemy==2.0.41
