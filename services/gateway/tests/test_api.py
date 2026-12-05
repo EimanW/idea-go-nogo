@@ -398,6 +398,67 @@ def test_discover_validate_events_and_approval(
     assert len(downstream.forwarded) == 1
 
 
+def test_discover_stream_waits_for_approval_then_emits_four_ideas(
+    dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
+) -> None:
+    _, downstream, app = dependencies
+    with TestClient(app) as client:
+        token, _ = register(client, "discover-stream@example.test")
+        headers = auth_header(token)
+        user_id = client.get("/auth/whoami", headers=headers).json()["user_id"]
+        client.put("/profile", headers=headers, json=profile_body(user_id))
+        discover = client.post(
+            "/discover", headers=headers, json={"query": "education tools"}
+        )
+        run_id = discover.json()["run_id"]
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            stream_future = executor.submit(
+                client.get, f"/runs/{run_id}/events", headers=headers
+            )
+            deadline = monotonic() + 5
+            while monotonic() < deadline:
+                live_run = downstream.get_run(run_id)
+                if live_run is not None and live_run["status"] == "awaiting_approval":
+                    break
+                sleep(0.01)
+            else:
+                pytest.fail("discover stream did not reach approval")
+
+            waiting = client.get(f"/runs/{run_id}", headers=headers)
+            assert waiting.json()["status"] == "awaiting_approval"
+            assert not stream_future.done()
+            approval = client.post(
+                f"/runs/{run_id}/approve",
+                headers=headers,
+                json={"approve": True},
+            )
+            stream_response = stream_future.result(timeout=5)
+        final_run = client.get(f"/runs/{run_id}", headers=headers).json()
+
+    events = [
+        json.loads(line.removeprefix("data: "))
+        for line in stream_response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    assert discover.status_code == 200
+    assert approval.status_code == 200
+    assert approval.json()["accepted"] is True
+    assert [event["type"] for event in events] == [
+        "agent_started",
+        "tool_call",
+        "tool_call",
+        "spend",
+        "spend",
+        "approval_needed",
+        "done",
+    ]
+    assert events[-2]["detail"]["budget"] == 0.25
+    assert events[-1]["detail"]["status"] == "completed"
+    assert len(events[-1]["detail"]["result"]["ideas"]) == 4
+    assert final_run["status"] == "completed"
+
+
 def test_validate_stream_waits_for_answer_then_approval(
     dependencies: tuple[FakeGatewayRepository, FakeOrchestratorClient, FastAPI],
 ) -> None:
