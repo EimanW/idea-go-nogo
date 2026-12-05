@@ -8,7 +8,7 @@ M10_HOSTED_INPUT_USD_PER_MILLION=0.30 M10_HOSTED_OUTPUT_USD_PER_MILLION=2.50 .ve
 
 Use `M10_HOSTED_MODEL` and its corresponding rates to switch models. [Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)
 
-Current: official-anchor Llama 1B run in progress. The earlier experiments have been superseded.
+Current: v1, both baselines, and the v1 OOD evaluation are complete. V2 training is running in detached pipeline PID 2600. Final model selection, the measured container demo, and the dev PR are pending.
 
 ## Definition of Done (official Section 6 override)
 - [x] Python 3.12 / MLX GPU setup; Llama 1B download
@@ -16,7 +16,7 @@ Current: official-anchor Llama 1B run in progress. The earlier experiments have 
 - [x] Versioned official-anchor rubrics and rubric-drafted labels; hosted drafting skipped (no key)
 - [x] Idea-disjoint 80/20 split, validation 10% of training ideas; >=60 test rows and handcheck CSV
 - [ ] Base 1B evaluation, QLoRA training, loss CSV/PNG, tuned evaluation, optional improvement
-- [ ] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
+- [x] Hosted comparison or explicit pending-no-key row; evidence, latency, cost and verdict metrics
 - [ ] GGUF export or documented CPU fallback; best adapter and PIPELINE_DONE
 - [x] Model-free tests and Ruff clean
 - [x] services/scorer API, schema validation, retry, logged hosted/abstain fallback, ready only when loaded
@@ -164,3 +164,5 @@ Status: in progress. No model results yet.
 - Documented 1 GiB split release assets and checksum verification because the F16 artifact exceeds GitHub's per-file limit. Release publication is outside this run.
 - V1 GGUF /score smoke request returned HTTP 200, competition score 2.0 and input citation card_0035#c0 on the documented contract. Stopped only the pilot container afterward.
 - Serving and optional label drafting now allow a configured hosted key without benchmark prices. Hosted eval still needs configured rates. Added pytest collection exclusion for ignored conversion/model directories. The broader `.venv/bin/python -m pytest jobs/finetune services/scorer/tests -q` passed 21 tests, and Ruff is clean. Rebuilding the image with the hosted-fallback adjustment.
+
+- Resumed from first unchecked training/evaluation item. V2 active at iteration 190, so no duplicate training started. Added a GGUF SHA256 receipt and verified the v1 cached export. Fresh export stages use a temporary native file and regenerate fused weights if native export fails, so a new selection cannot accidentally reuse an old adapter.

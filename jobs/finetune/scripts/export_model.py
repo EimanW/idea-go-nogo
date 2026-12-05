@@ -110,13 +110,18 @@ def convert_with_ollama(models: Path, gguf: Path) -> bool:
                 server.wait(timeout=10)
 
 
+def file_hash(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--force", action="store_true")
     args = p.parse_args()
     best = json.loads((BASE / "results/best_model.json").read_text())
     weights = ROOT / best["adapter"] / "adapters.safetensors"
-    digest = hashlib.sha256(weights.read_bytes()).hexdigest()
+    digest = file_hash(weights)
     models = BASE / "models"
     models.mkdir(exist_ok=True)
     gguf = models / "m10-rubric.gguf"
@@ -126,14 +131,22 @@ def main():
         target = ROOT / old["path"]
         if (
             old["adapter_sha256"] == digest
+            and old["model"] == best["model"]
             and target.exists()
             and (
                 (target.is_dir() and not compatible_gguf(gguf))
                 or compatible_gguf(target)
             )
         ):
-            print("Existing export valid; skipped", flush=True)
-            return
+            if target.is_dir():
+                print("Existing HF export valid; skipped", flush=True)
+                return
+            actual_hash = file_hash(target)
+            if old.get("gguf_sha256") in (None, actual_hash):
+                old.update(gguf_sha256=actual_hash, size_bytes=target.stat().st_size)
+                receipt.write_text(json.dumps(old, indent=2) + "\n")
+                print("Existing GGUF verified; skipped", flush=True)
+                return
     command = [
         str(ROOT / ".venv/bin/python"),
         "-m",
@@ -146,20 +159,25 @@ def main():
         str(models / "fused"),
         "--dequantize",
     ]
+    native = models / "m10-rubric.native.gguf"
+    native.unlink(missing_ok=True)
     result = subprocess.run(
-        command + ["--export-gguf", "--gguf-path", str(gguf)], check=False
+        command + ["--export-gguf", "--gguf-path", str(native)], check=False
     )
     backend = "gguf"
     target = gguf
-    if result.returncode or not compatible_gguf(gguf):
+    if result.returncode == 0 and compatible_gguf(native):
+        native.replace(gguf)
+    else:
+        native.unlink(missing_ok=True)
         print(
             "Native GGUF failed or omitted BPE merges. Trying llama.cpp conversion.",
             flush=True,
         )
         fused = models / "fused"
-        if not (fused / "config.json").is_file() or not list(
-            fused.glob("*.safetensors")
-        ):
+        if result.returncode:
+            # Regenerate from the selected adapter. An old fused directory can
+            # still exist when a new native export fails before saving weights.
             subprocess.run(command, check=True)
         if convert_with_llama_cpp(models, gguf):
             print("Used llama.cpp HF converter.", flush=True)
@@ -175,6 +193,8 @@ def main():
                 "path": str(target.relative_to(ROOT)),
                 "adapter_sha256": digest,
                 "model": best["model"],
+                "gguf_sha256": file_hash(target) if backend == "gguf" else None,
+                "size_bytes": target.stat().st_size if backend == "gguf" else None,
             },
             indent=2,
         )
