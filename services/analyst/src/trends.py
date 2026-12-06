@@ -150,7 +150,8 @@ async def inventory(calls: Calls, parent: str, tags: list[str]) -> list[Inventor
     cards: dict[str, InventoryItem] = {}
     cursor = None
     seen: set[str] = set()
-    for tag in tags or [None, None, None]:
+    filters: tuple[str | None, ...] = tuple(tags) or (None, None, None)
+    for tag in filters:
         params: dict[str, str | int] = {"limit": 40}
         if tag is not None:
             params["niches"] = tag
