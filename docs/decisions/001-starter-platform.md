@@ -24,6 +24,8 @@ Use one browser origin and forward requests through the UI's NGINX API proxy so 
 
 Jenkins polls the trusted development branch every two minutes because a webhook cannot reach a laptop-local controller. It builds immutable SHA-tagged images, loads them into kind, verifies readiness, and runs the same ingress smoke test as local validation.
 
+For Phase 4 integration, use a dedicated test namespace with separate database, acquisition and trace volume claims. The local registry accepts SHA-tagged images after scans, and workloads pull digest-qualified references. Record the base commit and patch hash whenever delivery verifies local uncommitted changes, keep prior delivery and rollback records tied to their original revisions, and host the in-process agents in the orchestrator to reach the independent scorer, Verdict, Scouts and KB services over the cluster network.
+
 ## Consequences
 
-Rollback restores prior application revisions if compatible with the applied migration. Registry delivery, evaluation, workload sizing and multi-replica readiness remain Phase 4 decisions. The pinned ingress controller is retired software and is acceptable only for this isolated demo. See the [platform runbook](../../k8s/README.md).
+Rollback restores prior application revisions if compatible with the applied migration. Registry delivery, evaluation, workload sizing and multi-replica readiness are addressed in the Phase 4 candidate while keeping scorer security, real-mode activation, and final human-labelled evaluation gated separately. The pinned ingress controller is retired software and is acceptable only for this isolated demo. See the [platform runbook](../../k8s/README.md) and [Phase 4 runbook](../phase4-platform.md).

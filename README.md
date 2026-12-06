@@ -6,6 +6,10 @@ A multi-agent system that helps a student decide whether a project idea is worth
 - **Validate** takes one idea, gathers evidence, asks one clarifying question, asks for budget approval, scores six dimensions, and returns **GO / PIVOT / NO-GO / INSUFFICIENT_EVIDENCE** with a confidence and a STABLE or BORDERLINE flag. It also supports what-if and challenge.
 - **Principle:** no language model ever outputs the verdict. Models produce evidence-backed scores. The verdict engine (M11) is plain, deterministic code.
 
+The [Phase 4 delivery runbook](docs/phase4-platform.md) covers the integrated
+stack, model prerequisites, registry delivery and evaluation. Use the
+[screenshot checklist](docs/phase4-screenshots.md) to capture evidence for the report.
+
 ## Contents
 
 1. [Repository map](#repository-map)
@@ -329,7 +333,8 @@ kubectl -n idea-validator port-forward service/orchestrator 18082:8000
 | Progress notes per milestone | [docs/progress/](docs/progress/), latest [docs/progress/m3.md](docs/progress/m3.md) |
 | Knowledge base and ingestion | [docs/knowledge-base.md](docs/knowledge-base.md) |
 | Evidence acquisition (M4, M5) | [docs/acquisition.md](docs/acquisition.md) |
-| Platform, kind and Jenkins runbook | [k8s/README.md](k8s/README.md) |
+| Platform, kind and Jenkins runbook | [k8s/README.md](k8s/README.md), [docs/phase4-platform.md](docs/phase4-platform.md) |
+| Real-mode continuation and screenshots | [docs/phase4-real-mode.md](docs/phase4-real-mode.md), [docs/phase4-screenshots.md](docs/phase4-screenshots.md) |
 | Scorer container, release and image scan | [services/scorer/README.md](services/scorer/README.md) |
 | Fine-tuning pipeline and results | [jobs/finetune/README.md](jobs/finetune/README.md) |
 | Verdict tuning and labelled set | [eval/labelled/](eval/labelled/) |

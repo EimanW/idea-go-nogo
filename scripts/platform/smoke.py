@@ -6,11 +6,12 @@ import secrets
 from urllib.request import Request, urlopen
 
 
-def smoke(origin: str) -> None:
+def smoke(origin: str, ingress_host: str = "") -> None:
     api = origin.rstrip("/") + "/api"
+    ingress_headers = {"Host": ingress_host} if ingress_host else {}
 
     def send(path: str, body: dict | None = None, token: str = "", method: str = "GET"):
-        headers = {"Content-Type": "application/json"}
+        headers = {**ingress_headers, "Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         data = None if body is None else json.dumps(body).encode()
@@ -24,8 +25,11 @@ def smoke(origin: str) -> None:
         if not condition:
             raise RuntimeError(detail)
 
-    with urlopen(origin, timeout=10) as response:
+    with urlopen(Request(origin, headers=ingress_headers), timeout=10) as response:
         require(b'id="root"' in response.read(), "React document unavailable")
+    config_request = Request(origin.rstrip("/") + "/config.js", headers=ingress_headers)
+    with urlopen(config_request, timeout=10) as response:
+        require(b'API_BASE_URL: "/api"' in response.read(), "UI runtime configuration unavailable")
     require(result("/ready") == {"status": "ready", "database": "ready", "redis": "ready"},
             "Gateway dependencies unavailable")
     credentials = {"email": f"smoke-{secrets.token_hex(8)}@example.test",
@@ -64,4 +68,6 @@ def smoke(origin: str) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", help="UI origin (for example http://localhost:8080)")
-    smoke(parser.parse_args().origin)
+    parser.add_argument("--ingress-host", default="", help="Host header for a local Ingress rule")
+    args = parser.parse_args()
+    smoke(args.origin, args.ingress_host)
