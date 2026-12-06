@@ -1,6 +1,6 @@
 # Verdict tuning
 
-Used 30 fixed, live M9 captures (30 draft labels). 14 cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO. The uncalibrated full-corpus control restores each captured raw M10 score and holds the new evidence fixed.
+Used 30 fixed, live M9 captures (30 draft labels). LABEL SOURCE: DRAFT. No human labels are filled in labelling_sheet.csv yet, so every case uses its draft label. Treat these numbers as provisional. 14 cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO. The uncalibrated full-corpus control restores each captured raw M10 score and holds the new evidence fixed.
 
 ## Previous live pipeline
 
@@ -54,4 +54,4 @@ The selected trial improved the tuning split and passed both holdout checks.
 
 Selected GO threshold 70, NO-GO threshold 50, floor 1, and weight move none. Holdout accuracy 70.0%, holdout false GOs 0.
 
-These draft-labelled cases are a small sample. The held-out check limits tuning bias, while independent final labels and a separate corpus are still needed to estimate generalization.
+This is a small sample. The held-out check limits tuning bias, while a separate corpus is still needed to estimate generalization.

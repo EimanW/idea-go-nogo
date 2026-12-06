@@ -27,3 +27,39 @@ def test_selection_prefers_simplicity_and_never_retries_the_holdout() -> None:
               "holdout": {"agreement": 0.7, "false_gos": 1}}}),
               (larger, {"splits": {"tune": tune, "holdout": {"agreement": 0.7, "false_gos": 0}}})]
     assert choose(baseline, trials) == (smaller, BASELINE)
+
+
+def _labels(tmp_path: Path, sheet_rows: list[tuple[str, ...]]) -> Path:
+    import json
+
+    base = Path("eval/labelled/ideas.jsonl").read_text().splitlines()[0]
+    first = json.loads(base)
+    ideas = []
+    for index, _ in enumerate(sheet_rows):
+        ideas.append(json.dumps({**first, "id": f"case-{index}", "draft_verdict": "GO"}))
+    (tmp_path / "ideas.jsonl").write_text("\n".join(ideas) + "\n")
+    lines = ["id,idea,profile,draft_verdict,eiman_verdict,sulaim_verdict,final_verdict,notes"]
+    for index, (eiman, sulaim, final, _) in enumerate(sheet_rows):
+        lines.append(f"case-{index},x,x,GO,{eiman},{sulaim},{final},")
+    (tmp_path / "labelling_sheet.csv").write_text("\n".join(lines) + "\n")
+    return tmp_path
+
+
+def test_human_labels_override_drafts_and_flag_disagreements(tmp_path: Path) -> None:
+    from jobs.evaluation.harness import label_status
+
+    directory = _labels(tmp_path, [
+        ("", "", "NO-GO", ""), ("PIVOT", "PIVOT", "", ""), ("GO", "PIVOT", "", ""), ("", "", "", ""),
+    ])
+    references, unresolved, mode = label_status(directory)
+    assert mode == "human"
+    assert {ref.idea.id: ref.expected for ref in references} == {"case-0": "NO-GO", "case-1": "PIVOT"}
+    assert unresolved == ["case-2"]
+
+
+def test_drafts_are_used_only_without_human_labels(tmp_path: Path) -> None:
+    from jobs.evaluation.harness import label_status
+
+    references, unresolved, mode = label_status(_labels(tmp_path, [("", "", "", ""), ("GO", "", "", "")]))
+    assert mode == "draft" and unresolved == []
+    assert [ref.label_source for ref in references] == ["draft", "draft"]

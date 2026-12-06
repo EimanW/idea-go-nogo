@@ -13,7 +13,7 @@ from schemas import Dimension
 from services.verdict.src.config import VerdictConfig, load_config
 from services.verdict.src.engine import calculate_verdict
 
-from .harness import LABELS, ROOT, Observation, Reference, load_labels, summarize, write_json
+from .harness import LABELS, ROOT, Observation, Reference, label_status, summarize, write_json
 
 
 @dataclass(frozen=True)
@@ -128,6 +128,16 @@ def matrix_table(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def label_note(mode: str, used: int, unresolved: list[str], excluded: int) -> str:
+    if mode == "draft":
+        return ("LABEL SOURCE: DRAFT. No human labels are filled in labelling_sheet.csv yet, so every case "
+                "uses its draft label. Treat these numbers as provisional. ")
+    return (f"LABEL SOURCE: HUMAN. {used} cases use final_verdict or two agreeing reviewer verdicts. "
+            f"{len(unresolved)} cases need resolution (reviewers disagree) and are excluded"
+            + (f": {', '.join(unresolved)}" if unresolved else "")
+            + f". {excluded - len(unresolved)} further cases have no human label yet and are excluded. ")
+
+
 def report_section(title: str, result: dict[str, Any]) -> str:
     return f"## {title}\n\n{matrix_table(result)}\n\nAccuracy {result['agreement']:.1%}. **False GOs: {result['false_gos']}**.\n"
 
@@ -142,10 +152,13 @@ def main() -> int:
     parser.add_argument("--result", type=Path, default=ROOT / "eval/results/tuning.json")
     parser.add_argument("--report", type=Path, default=ROOT / "eval/labelled/tuning_results.md")
     args = parser.parse_args()
-    references = {ref.idea.id: ref for ref in load_labels(args.labels)}
-    records = [Observation.model_validate(item) for item in json.loads(args.observations.read_text())]
-    if len(records) != len(references) or {row.idea_id for row in records} != references.keys():
-        parser.error("observations must contain exactly one row for every labelled idea")
+    label_list, unresolved, label_mode = label_status(args.labels)
+    references = {ref.idea.id: ref for ref in label_list}
+    captured = [Observation.model_validate(item) for item in json.loads(args.observations.read_text())]
+    if not references.keys() <= {row.idea_id for row in captured}:
+        parser.error("observations must contain a row for every labelled idea")
+    records = [row for row in captured if row.idea_id in references]
+    excluded = len(captured) - len(records)
     baseline = load_config(args.baseline_config)
     trials = [(candidate, evaluate(records, references, candidate.apply(baseline))) for candidate in grid()]
     reports = dict(trials)
@@ -182,6 +195,7 @@ def main() -> int:
     args.report.write_text(
         "# Verdict tuning\n\n"
         f"Used {len(records)} fixed, live M9 captures ({before['draft_labels']} draft labels). "
+        + label_note(label_mode, len(records), unresolved, excluded) +
         f"{fully_scored} cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO. "
         "The uncalibrated full-corpus control restores each captured raw M10 score and holds the new evidence fixed.\n\n"
         + "\n".join(sections)
@@ -197,8 +211,8 @@ def main() -> int:
         f"floor {config.thresholds.floor:g}, and weight move {selected.shift}. "
         f"Holdout accuracy {after['splits']['holdout']['agreement']:.1%}, "
         f"holdout false GOs {after['splits']['holdout']['false_gos']}.\n\n"
-        "These draft-labelled cases are a small sample. The held-out check limits tuning bias, "
-        "while independent final labels and a separate corpus are still needed to estimate generalization.\n"
+        "This is a small sample. The held-out check limits tuning bias, "
+        "while a separate corpus is still needed to estimate generalization.\n"
     )
     return 0
 
