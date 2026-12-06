@@ -244,3 +244,4 @@ jobs/finetune/logs/*.log
 
 /traces/
 /logs/
+/phase4-evidence/
