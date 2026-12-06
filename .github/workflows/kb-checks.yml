@@ -1,0 +1,126 @@
+name: Knowledge base checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  KB_MODEL_DIR: ${{ github.workspace }}/.kb-ci-model
+  KB_MODEL_THREADS: "2"
+
+jobs:
+  kb-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.2-pg16@sha256:00ba258a66dac104fd5171074a0084462a64a1369d8513f3d0a634e2f24d15bc
+        env:
+          POSTGRES_DB: idea_kb_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d idea_kb_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      KB_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/idea_kb_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r services/kb/requirements.txt -r requirements-dev.txt -e shared/schemas
+      - run: python -m services.kb.src.provision "$KB_MODEL_DIR"
+      - run: ruff check jobs/ingestion services/kb eval/retrieval shared/schemas/schemas/acquisition.py
+      - run: >-
+          mypy services/kb/src jobs/ingestion eval/retrieval/benchmark.py
+          eval/retrieval/corpus.py eval/retrieval/review.py shared/schemas/schemas/acquisition.py
+      - run: pytest -q services/kb eval/retrieval
+
+  retrieval-quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.2-pg16@sha256:00ba258a66dac104fd5171074a0084462a64a1369d8513f3d0a634e2f24d15bc
+        env:
+          POSTGRES_DB: idea_kb_eval
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d idea_kb_eval"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      KB_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/idea_kb_eval
+      KB_CI_CORPUS_SHA: 4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r services/kb/requirements.txt -e shared/schemas
+      - run: python -m services.kb.src.provision "$KB_MODEL_DIR"
+      - name: Ingest the pinned licensed corpus using real embeddings
+        run: |
+          echo '14efb2dde54aab0a973c75dcb47fac7b6c0aad6e07b98a973ffd0d32f6f73842e  eval/retrieval/cc-by-sa-4.0.jsonl' | sha256sum --check
+          python -m jobs.ingestion snapshot eval/retrieval/cc-by-sa-4.0.jsonl \
+            --output /tmp/kb-eval/corpus.json --report /tmp/kb-eval/normalization.json
+          python -m jobs.ingestion apply /tmp/kb-eval/corpus.json \
+            --sha256 "$KB_CI_CORPUS_SHA" --result /tmp/kb-eval/ingestion.json
+      - name: Compare retrieval modes with provisional labels
+        run: |
+          python -m eval.retrieval.benchmark --snapshot /tmp/kb-eval/corpus.json \
+            --queries eval/retrieval/provisional.json --output /tmp/kb-eval/provisional-results.json
+      - name: Enforce thresholds against the reviewed benchmark
+        run: |
+          python -m eval.retrieval.benchmark --snapshot /tmp/kb-eval/corpus.json \
+            --queries eval/retrieval/reviewed.json --output /tmp/kb-eval/reviewed-results.json --gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-metrics
+          path: |
+            /tmp/kb-eval/*results.json
+            /tmp/kb-eval/ingestion.json
+            /tmp/kb-eval/normalization.json
+
+  kb-images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: idea-kb
+            dockerfile: services/kb/Dockerfile
+          - image: idea-postgres-vector
+            dockerfile: platform/kb/postgres.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        env:
+          IMAGE: ${{ matrix.image }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: docker build -f "$DOCKERFILE" -t "$IMAGE:$GITHUB_SHA" .
+      - name: Scan for vulnerabilities and secrets
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker save "$IMAGE:$GITHUB_SHA" -o app.tar
+          docker run --rm -v "$PWD/app.tar:/app.tar:ro" \
+            aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c \
+            image --input /app.tar --scanners vuln,secret --severity HIGH,CRITICAL --no-progress --exit-code 1
+
+  kb-manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render Kubernetes resources and validate Compose
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+          KB_COMPOSE_DB_PASSWORD: fixture
+          KB_COMPOSE_DATABASE_URL: postgresql://kb:fixture@postgres:5432/kb
+        run: |
+          kubectl kustomize platform/kb/k8s > /tmp/kb.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c \
+            -strict -summary -kubernetes-version 1.32.2 < /tmp/kb.yaml
+          docker compose -f platform/kb/compose.yaml config --quiet
