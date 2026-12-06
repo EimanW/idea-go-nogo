@@ -28,3 +28,13 @@ def test_tfidf_clusters_and_counts_unique_cards_in_complete_months() -> None:
     assert niches[0].monthly["2026-05"] == 2
     assert "2026-07" not in niches[0].monthly
     assert niches[0].label == "rising"
+
+
+def test_inventory_tags_require_specific_requested_concepts() -> None:
+    from services.analyst.src.trends import matching_tags
+
+    assert matching_tags(
+        {"inventory-management": 800, "project-management": 70, "time-tracking": 50,
+         "kanban": 22, "nonsense!": 100},
+        "Student project management, kanban and time tracking",
+    ) == ["project-management", "time-tracking", "kanban"]

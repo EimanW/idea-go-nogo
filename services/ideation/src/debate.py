@@ -72,8 +72,8 @@ async def debate(
     accepted: list[Proposal] = []
     occupied: set[str] = set()
     candidates = [
-        (gap, anchor) for gap in gaps
-        for anchor in gap.evidence[:2]
+        (gap, gap.evidence[index]) for index in range(2)
+        for gap in gaps if index < len(gap.evidence)
     ][:10]
     for agent in ("ideator", "gap_analyst", "skeptic"):
         calls.emit("agent_started", agent, {"max_rounds": 2})
