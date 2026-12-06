@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from hashlib import sha256
 import json
 import logging
+import os
 from time import monotonic
 from typing import Literal
 
@@ -48,13 +49,14 @@ class Supervisor:
         self.runs: dict[str, Run] = {}
         self.cases: dict[str, Case] = {}
         self.case_lock = asyncio.Lock()
+        self.model_slots = asyncio.Semaphore(max(1, int(os.getenv("SCORER_CONCURRENCY", "2"))))
         self.evidence_cache: dict[str, tuple[float, list[EvidenceItem], float | None]] = {}
         self.score_cache: dict[str, tuple[float, list[DimensionScore]]] = {}
 
     def calls(self, run: Run) -> Calls:
-        return Calls(self.client, self.urls, run.budget, run.trace, run.emit, run.reserve)
+        return Calls(self.client, self.urls, run.budget, run.trace, run.emit, run.reserve, self.model_slots)
 
-    def start(self, payload: ValidateStart | DiscoverStart) -> Run:
+    def start(self, payload: ValidateStart | DiscoverStart, *, now: datetime | None = None) -> Run:
         existing = self.runs.get(payload.run_id)
         if existing is not None:
             return existing
@@ -84,10 +86,11 @@ class Supervisor:
                 raise RuntimeError("All run slots are busy")
             self.runs.pop(terminal)
         run = Run(kind, tracer, Budget(self.limits))
-        now = datetime.now(UTC)
+        now = now or datetime.now(UTC)
         run.root = tracer.record(
             "supervisor", inputs={"kind": kind, "request": payload.model_dump(mode="json"),
-                                  "clock": now.isoformat(), "limits": self.limits.model_dump()},
+                                  "clock": now.isoformat(), "limits": self.limits.model_dump(),
+                                  "services": sorted(self.urls)},
         )
         self.runs[payload.run_id] = run
         run.task = asyncio.create_task(self.execute(run, payload, profile, now))
@@ -131,6 +134,7 @@ class Supervisor:
             _, evidence, trend = hit
             run.trace.record("retrieval", parent=run.root, cache_hit=True, output={
                 "evidence": [item.model_dump(mode="json") for item in evidence], "growth": trend,
+                "cache_key": cache_key,
             })
         else:
             pages = 6 * int("scouts" in self.urls) + 3 * int("kb" in self.urls)
@@ -161,7 +165,8 @@ class Supervisor:
         if hit is not None and monotonic() - hit[0] < self.cache_ttl:
             scores = hit[1]
             run.trace.record("validators", parent=run.root, cache_hit=True,
-                             output={"scores": [s.model_dump(mode="json") for s in scores]})
+                             output={"scores": [s.model_dump(mode="json") for s in scores],
+                                     "cache_key": score_key})
         else:
             scores = await score_dimensions(calls, title, description, profile, evidence, features, run.root)
             if all(score.score is not None for score in scores):

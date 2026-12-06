@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 import json
 from time import perf_counter
 from typing import Literal, TypeVar
@@ -24,6 +25,7 @@ class Calls:
         self, client: httpx.AsyncClient, urls: dict[str, str],
         budget: Budget, trace: Tracer, emit: EventSink,
         reserve: Callable[[Allowance], Awaitable[None]] | None = None,
+        model_slots: asyncio.Semaphore | None = None,
     ) -> None:
         self.client = client
         self.urls = urls
@@ -31,6 +33,7 @@ class Calls:
         self.trace = trace
         self.emit = emit
         self.reserve = reserve
+        self.model_slots = model_slots
 
     async def request(
         self, agent: str, service: str, path: str, parse: Callable[[dict[str, object]], T],
@@ -59,42 +62,47 @@ class Calls:
                 self.budget.reserve(allowance)
             else:
                 await self.reserve(allowance)
-            self.emit(kind, agent, {"tool": service, "path": path, "attempt": attempt + 1})
-            started = perf_counter()
-            body: dict[str, object] = {}
-            error = None
-            try:
-                async with asyncio.timeout(timeout):
-                    async with self.client.stream(
-                        method, f"{url}{path}", json=payload, params=params, timeout=timeout,
-                        headers={
-                            "X-Run-Id": self.trace.run_id,
-                            "X-Page-Budget": str(pages),
-                            "X-Token-Budget": str(reserved_tokens),
-                            "X-Cost-Budget-Usd": "0",
-                        },
-                    ) as response:
-                        response.raise_for_status()
-                        data = bytearray()
-                        async for chunk in response.aiter_bytes():
-                            data.extend(chunk)
-                            if len(data) > 1_048_576:
-                                raise ValueError("Service response too large")
-                body = object_body(json.loads(data))
-                result = parse(body)
-            except (httpx.HTTPError, TimeoutError, ValueError) as exc:
-                error = type(exc).__name__
-                retry = not isinstance(exc, httpx.HTTPStatusError) or (
-                    exc.response.status_code >= 500 or exc.response.status_code == 429
+            slot = self.model_slots if model and self.model_slots is not None else nullcontext()
+            async with slot:
+                self.emit(kind, agent, {"tool": service, "path": path, "attempt": attempt + 1})
+                started = perf_counter()
+                body: dict[str, object] = {}
+                error = None
+                response_status = None
+                try:
+                    async with asyncio.timeout(timeout):
+                        async with self.client.stream(
+                            method, f"{url}{path}", json=payload, params=params, timeout=timeout,
+                            headers={
+                                "X-Run-Id": self.trace.run_id,
+                                "X-Page-Budget": str(pages),
+                                "X-Token-Budget": str(reserved_tokens),
+                                "X-Cost-Budget-Usd": "0",
+                            },
+                        ) as response:
+                            response_status = response.status_code
+                            response.raise_for_status()
+                            data = bytearray()
+                            async for chunk in response.aiter_bytes():
+                                data.extend(chunk)
+                                if len(data) > 1_048_576:
+                                    raise ValueError("Service response too large")
+                    body = object_body(json.loads(data))
+                    result = parse(body)
+                except (httpx.HTTPError, TimeoutError, ValueError) as exc:
+                    error = type(exc).__name__
+                    retry = not isinstance(exc, httpx.HTTPStatusError) or (
+                        exc.response.status_code >= 500 or exc.response.status_code == 429
+                    )
+                self.trace.record(
+                    agent, kind=kind, tool=service, parent=parent,
+                    inputs={**inputs, "response_status": response_status, "usage_estimated": model},
+                    output=body, error=error, retries=attempt,
+                    latency=(perf_counter() - started) * 1000,
+                    tokens_in=in_tokens,
+                    tokens_out=len(json.dumps(body, ensure_ascii=False).encode()) if model else None,
+                    cost=0.0, model=str(body.get("model", "M10")) if model else None,
                 )
-            self.trace.record(
-                agent, kind=kind, tool=service, parent=parent, inputs=inputs,
-                output=body, error=error, retries=attempt,
-                latency=(perf_counter() - started) * 1000,
-                tokens_in=in_tokens,
-                tokens_out=len(json.dumps(body, ensure_ascii=False).encode()) if model else None,
-                cost=0.0, model=str(body.get("model", "M10")) if model else None,
-            )
             if error is None:
                 if model:
                     self.emit("spend", agent, {"delta_usd": 0.0, "reserved_tokens": reserved_tokens})

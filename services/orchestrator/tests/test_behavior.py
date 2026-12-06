@@ -4,6 +4,7 @@ from pathlib import Path
 
 import httpx
 
+from services.agentops.replay import replay
 from services.agentops.src.budget import RunLimits
 from services.agentops.src.trace import TraceStore
 from services.orchestrator.src.runner import Supervisor
@@ -53,5 +54,8 @@ def test_recorded_timeout_empty_source_poison_and_bad_model_output(tmp_path: Pat
             assert sum(row.error == "JSONDecodeError" for row in rows) == 2
             assert sum(row.output.get("blocked_injection") is True for row in rows) == 1
             assert sum(row.tool == "kb" and row.output.get("evidence") == [] for row in rows) == 1
+            reproduced = await replay("behavior", store)
+            assert reproduced["result"] == run.result
+            assert reproduced["responses_replayed"] == 14
 
     asyncio.run(check())

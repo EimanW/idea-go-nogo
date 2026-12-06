@@ -14,6 +14,7 @@ COPY services/orchestrator/src/ ./services/orchestrator/src/
 COPY services/analyst/src/ ./services/analyst/src/
 COPY services/ideation/src/ ./services/ideation/src/
 COPY services/agentops/src/ ./services/agentops/src/
+COPY services/agentops/replay.py ./services/agentops/
 COPY services/critic/src/ ./services/critic/src/
 COPY services/validators/src/ ./services/validators/src/
 COPY services/tools/src/security.py ./services/tools/src/security.py
@@ -22,6 +23,10 @@ COPY services/verdict/config/ ./services/verdict/config/
 COPY config/orchestration.json ./config/
 COPY prompts/ ./prompts/
 COPY rubrics/ ./rubrics/
+COPY jobs/evaluation/ ./jobs/evaluation/
+COPY eval/labelled/ ./eval/labelled/
+COPY eval/fixtures/ ./eval/fixtures/
+COPY scripts/check_eval.sh ./scripts/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
 USER 10001:10001
 EXPOSE 8000
