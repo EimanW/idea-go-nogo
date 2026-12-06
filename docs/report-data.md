@@ -2,15 +2,15 @@
 
 Every number the final report needs, with the file or command it came from. Anything not recorded in the repository or measured in this session is marked **MISSING**. Snapshot taken 6 December 2026 on `origin/dev` at `d047165`. Where a figure was read from a running service, the section says so, because that figure changes as the system is used.
 
-**Read these three caveats first.**
+**Read these three notes first.**
 
-1. **Tuned verdict configuration is not deployed.** Tuning selected floor 1.0 (`eval/results/captures/selected-config.yaml`), but `services/verdict/config/verdict.yaml` still has floor 1.5. The 43.3% result in section 2 applies to floor 1.0. With the committed file, a real run uses floor 1.5. The report should either apply the selected config or state this difference.
+1. **The deployed verdict configuration now matches the tuned one, once pull request #26 merges.** Tuning selected floor 1.0 (`eval/results/captures/selected-config.yaml`). Pull request #26 sets the same value in `services/verdict/config/verdict.yaml`, and the Kubernetes ConfigMap is generated from that file. Thresholds and weights already matched. Until #26 merges, `dev` still has floor 1.5.
 2. **All 30 evaluation labels are drafts.** No `final_verdict` is filled in `eval/labelled/labelling_sheet.csv`, so every accuracy figure is against draft labels.
 3. **The M10 hosted-model comparison is MISSING.** No hosted API key was available, so there is no hosted row.
 
 ## 1. M11 verdict engine
 
-Source: `services/verdict/config/verdict.yaml`, `services/verdict/tests/test_engine.py`, `services/verdict/tests/conftest.py`. Engine and weights versions: `m11@v1`, `w1`.
+Source: `services/verdict/config/verdict.yaml` (floor as changed by pull request #26), `services/verdict/tests/test_engine.py`, `services/verdict/tests/conftest.py`. Engine and weights versions: `m11@v1`, `w1`.
 
 **Gate order.** Evidence, then feasibility, then risk, then duplicate. The evidence gate needs at least 3 sources on at least 2 platforms, otherwise the verdict is INSUFFICIENT_EVIDENCE.
 
@@ -21,7 +21,7 @@ Source: `services/verdict/config/verdict.yaml`, `services/verdict/tests/test_eng
 | GO threshold `T_go` | 70 or more |
 | NO-GO threshold `T_no` | below 50 |
 | PIVOT | between the two |
-| Dimension floor | 1.5 in the committed file (learning excluded from the floor); see caveat 1 |
+| Dimension floor | 1.0 after pull request #26 (1.5 on `dev` until it merges); learning is excluded from the floor |
 | Minimum confidence | 0.5 |
 | Sensitivity | 14 reruns; any flip makes the verdict BORDERLINE, otherwise STABLE |
 | Challenge | each accepted objection lowers the score by 0.5 and confidence by 0.1, capped at 1.0 total |
