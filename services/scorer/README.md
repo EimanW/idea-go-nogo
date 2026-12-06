@@ -37,6 +37,85 @@ Model files and release parts stay under the ignored model directory. The Docker
 
 Actual HTTP outputs, CPU/memory measurements and Kubernetes sizing rationale will be recorded in jobs/finetune/results/container_demo.md and this README after the model is exported and served. Do not treat synthetic evidence as externally verified facts or bypass M11's evidence gates.
 
+## Image hardening and vulnerability scan
+
+The image is a two-stage build. The builder stage compiles llama-cpp-python into a virtualenv. The runtime stage is a fresh `python:3.12-slim` pinned by digest, runs `apt-get upgrade -y`, installs only `libgomp1`, removes pip/setuptools/wheel and the bundled ensurepip wheels, copies in the finished virtualenv, and runs as non-root uid 10001. It has no compiler, git or curl. `MODEL_PATH`, the `/models` volume and the endpoints are unchanged. FastAPI is pinned to 0.165.2, which brings starlette past three HIGH advisories.
+
+Scan command (Trivy 0.x container, vulnerability scanner only, run 2026-12-06):
+
+```sh
+trivy image --severity HIGH,CRITICAL --scanners vuln m10-scorer:local
+# or, without a local install:
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --scanners vuln m10-scorer:local
+```
+
+| Image | HIGH | CRITICAL | Image size |
+|---|---|---|---|
+| Before (single-stage runtime, unpinned base, no apt upgrade) | 57 | 0 | 389 MB |
+| After (this change) | 48 | 0 | about 370 MB |
+
+Why 48 HIGHs remain:
+
+- **47 are Debian 13.8 OS packages with no upstream fix.** For 46 of them Trivy reports status `affected`, meaning no fixed version is published. One (`fix_deferred`) has a fix that Debian has deferred. `apt-get upgrade -y` already installs everything Debian has released, so there is nothing to upgrade to. The packages are the util-linux family, sqlite, ncurses, systemd and udev libraries, perl-base and libacl1. The scorer does not call mount, login, sqlite or perl, and the container runs non-root with no shell entry point. Re-scan when Debian ships fixes.
+- **1 is setuptools 70.3.0 (CVE-2025-47273, fixed in 78.1.1).** `find` shows no setuptools in the final image. The finding comes from a base-image layer record, so it is a scanner artefact and not an installed package. The path traversal also needs `PackageIndex`, which is never run here.
+
+Full list of the remaining HIGH findings (scan of `m10-scorer:after2`, Trivy vulnerability scanner, Debian 13.8, 6 December 2026):
+
+| Package | CVE | Installed | Status |
+| --- | --- | --- | --- |
+| bsdutils | CVE-2026-76642 | 1:2.41.5-0+deb13u1 | no upstream fix published |
+| bsdutils | CVE-2026-78408 | 1:2.41.5-0+deb13u1 | no upstream fix published |
+| bsdutils | CVE-2026-78409 | 1:2.41.5-0+deb13u1 | no upstream fix published |
+| bsdutils | CVE-2026-78410 | 1:2.41.5-0+deb13u1 | no upstream fix published |
+| libacl1 | CVE-2026-54369 | 2.3.2-2+b1 | no upstream fix published |
+| libblkid1 | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libblkid1 | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libblkid1 | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libblkid1 | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| liblastlog2-2 | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| liblastlog2-2 | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| liblastlog2-2 | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| liblastlog2-2 | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libmount1 | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libmount1 | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libmount1 | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libmount1 | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libncursesw6 | CVE-2025-69720 | 6.5+20250216-2 | no upstream fix published |
+| libsmartcols1 | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libsmartcols1 | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libsmartcols1 | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libsmartcols1 | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libsqlite3-0 | CVE-2026-119373 | 3.46.1-7+deb13u2 | no upstream fix published |
+| libsqlite3-0 | CVE-2026-119374 | 3.46.1-7+deb13u2 | no upstream fix published |
+| libsqlite3-0 | CVE-2026-119379 | 3.46.1-7+deb13u2 | no upstream fix published |
+| libsystemd0 | CVE-2026-16742 | 257.13-1~deb13u1 | no upstream fix published |
+| libtinfo6 | CVE-2025-69720 | 6.5+20250216-2 | no upstream fix published |
+| libudev1 | CVE-2026-16742 | 257.13-1~deb13u1 | no upstream fix published |
+| libuuid1 | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libuuid1 | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libuuid1 | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| libuuid1 | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| login | CVE-2026-76642 | 1:4.16.0-2+really2.41.5-0+deb13u1 | no upstream fix published |
+| login | CVE-2026-78408 | 1:4.16.0-2+really2.41.5-0+deb13u1 | no upstream fix published |
+| login | CVE-2026-78409 | 1:4.16.0-2+really2.41.5-0+deb13u1 | no upstream fix published |
+| login | CVE-2026-78410 | 1:4.16.0-2+really2.41.5-0+deb13u1 | no upstream fix published |
+| mount | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| mount | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| mount | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| mount | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+| ncurses-base | CVE-2025-69720 | 6.5+20250216-2 | no upstream fix published |
+| ncurses-bin | CVE-2025-69720 | 6.5+20250216-2 | no upstream fix published |
+| perl-base | CVE-2026-9538 | 5.40.1-6+deb13u1 | no upstream fix; Debian deferred the fix |
+| setuptools | CVE-2025-47273 | 70.3.0 | fix exists (78.1.1) but package is not in the final image |
+| util-linux | CVE-2026-76642 | 2.41.5-0+deb13u1 | no upstream fix published |
+| util-linux | CVE-2026-78408 | 2.41.5-0+deb13u1 | no upstream fix published |
+| util-linux | CVE-2026-78409 | 2.41.5-0+deb13u1 | no upstream fix published |
+| util-linux | CVE-2026-78410 | 2.41.5-0+deb13u1 | no upstream fix published |
+
+Raw reports are committed for review: [security/trivy-before.json](security/trivy-before.json) (57 HIGH, old image) and [security/trivy-after.json](security/trivy-after.json) (48 HIGH, this image).
+
+Smoke test with the m10 GGUF mounted: `/health` and `/ready` return 200, and a real captured scoring request returns the same score, confidence and citation as the old image. The minimal `curl` sample above can abstain (`score: null`) because its evidence does not support a score. That is expected and identical on both images.
+
 ## Reproducing Llama 3 GGUF conversion
 
 MLX's native exporter can write legacy tokenizer metadata for Llama 3.2. The export step checks for BPE merges and tries the llama.cpp converter from the pinned llama-cpp-python source distribution when needed. Run these from the worktree root to prepare it. This isolated environment is for CPU conversion.
