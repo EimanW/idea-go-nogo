@@ -78,6 +78,21 @@ def evaluate(
     }
 
 
+def raw_capture(records: list[Observation], config: VerdictConfig) -> list[Observation]:
+    """Remove only the feasibility blend while keeping the observed tool and M10 inputs fixed."""
+    raw = []
+    for row in records:
+        scores = [
+            score.model_copy(update={"score": score.features["raw_model_score"]})
+            if "raw_model_score" in score.features else score for score in row.request.scores
+        ]
+        request = row.request.model_copy(update={"scores": scores})
+        verdict = calculate_verdict(request, config, include_what_would_make_go=False)
+        verdict = verdict.model_copy(update={"evidence": row.verdict.evidence})
+        raw.append(row.model_copy(update={"request": request, "verdict": verdict}))
+    return raw
+
+
 def measure(report: dict[str, Any], split: str) -> tuple[int, float]:
     subset = report["splits"][split]
     return int(subset["false_gos"]), float(subset["agreement"])
@@ -139,8 +154,11 @@ def main() -> int:
     after = reports[selected]
     config = selected.apply(baseline)
     previous = json.loads(args.previous_report.read_text()) if args.previous_report else None
+    control = evaluate(raw_capture(records, baseline), references, baseline)
+    if previous:
+        previous = {key: previous[key] for key in ("cases", "agreement", "false_gos", "confusion_matrix")}
     write_json(args.result, {
-        "previous_pipeline": previous,
+        "previous_pipeline": previous, "uncalibrated_full_corpus": control,
         "before": before, "after": after, "tune_candidate": proposed.details(),
         "selected": selected.details(),
         "selected_config": config.model_dump(mode="json"),
@@ -152,7 +170,8 @@ def main() -> int:
     sections = [
         report_section("Previous live pipeline", previous),
     ] if previous else []
-    sections.extend([report_section("Before tuning, updated pipeline", before),
+    sections.extend([report_section("Full-corpus uncalibrated control", control),
+                     report_section("Before tuning, updated pipeline", before),
                      report_section("After tuning", after)])
     fully_scored = sum(all(score.score is not None for score in row.request.scores) for row in records)
     decision = (
@@ -163,7 +182,8 @@ def main() -> int:
     args.report.write_text(
         "# Verdict tuning\n\n"
         f"Used {len(records)} fixed, live M9 captures ({before['draft_labels']} draft labels). "
-        f"{fully_scored} cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO.\n\n"
+        f"{fully_scored} cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO. "
+        "The uncalibrated full-corpus control restores each captured raw M10 score and holds the new evidence fixed.\n\n"
         + "\n".join(sections)
         + "\n## Configuration decision\n\n"
         f"Compared {len(trials)} configurations on the same captures. "

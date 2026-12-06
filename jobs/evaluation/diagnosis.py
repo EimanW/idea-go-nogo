@@ -7,11 +7,16 @@ from pathlib import Path
 from statistics import median
 
 from schemas import Dimension
+from services.verdict.src.config import load_config
 
 from .harness import Observation
+from .verdict_tuning import raw_capture
 
 
-def diagnose(records: list[Observation]) -> str:
+def diagnose(
+    records: list[Observation], title: str = "Verdict diagnosis before retrieval and calibration changes",
+    context: str = "The local M4 + 130-card M6 + native M10 capture",
+) -> str:
     slots = [dimension.value for dimension in Dimension]
     lines = [
         "| Case | Evidence items | Platforms | Gate or outcome | " + " | ".join(slots)
@@ -49,34 +54,48 @@ def diagnose(records: list[Observation]) -> str:
                   f"{verdict.score:g}" if verdict.score is not None else "—",
                   f"{verdict.confidence:.2f}" if verdict.confidence is not None else "—"]
         lines.append("| " + " | ".join(values) + " |")
-    return (
-        "# Verdict diagnosis before retrieval and calibration changes\n\n"
-        f"The local M4 + 130-card M6 + native M10 capture contains {len(records)} labelled cases. "
+    score_range = (f"ranged from {min(weighted):g} to {max(weighted):g} (median {median(weighted):g})"
+                   if weighted else "were unavailable")
+    result = (
+        f"# {title}\n\n"
+        f"{context} contains {len(records)} labelled cases. "
         "Labels and thresholds were held fixed. The dimension columns show score (confidence).\n\n"
-        f"- The evidence gate failed in {reasons['evidence']} cases. All three had one platform, "
-        "despite having at least ten evidence items.\n"
+        f"- The evidence gate failed in {reasons['evidence']} cases. See the platform counts in the table.\n"
         f"- Dimension abstentions blocked {reasons['scores']} more cases. "
         f"The confidence gate blocked {reasons['confidence']}.\n"
-        f"- The {len(weighted)} scored verdicts ranged from {min(weighted):g} to {max(weighted):g} "
-        f"(median {median(weighted):g}), below the GO threshold of 70. "
-        f"The dimension floor was also breached by {floor_breaches} scored cases, "
+        f"- The {len(weighted)} scored verdicts {score_range}. "
+        f"The dimension floor was breached by {floor_breaches} scored cases, "
         f"including feasibility in {blocked_feasibility}.\n"
-        f"- M10 returned feasibility 1.0 for {all_feasibility.count(1.0)} cases across every profile "
-        "and scope. That systematic collapse independently rules out GO. "
-        "M11 currently emits PIVOT on a floor breach even when the weighted result is below T_no.\n\n"
-        + "\n".join(lines) + "\n"
+        f"- M10 returned feasibility 1.0 for {all_feasibility.count(1.0)} cases. "
+        "The M11 engine emits PIVOT on a dimension floor breach even below T_no.\n\n"
     )
+    if all_feasibility.count(1.0) == len(records) and not title.startswith("Full"):
+        result += ("In this baseline every scored verdict was below the GO threshold of 70. "
+                   "The repeated feasibility score independently ruled out GO across profiles and scopes.\n\n")
+    return result + "\n".join(lines) + "\n"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--full-observations", type=Path)
+    parser.add_argument("--config", type=Path)
     args = parser.parse_args()
     records = [Observation.model_validate(row) for row in json.loads(args.observations.read_text())]
     if len(records) != 30:
         parser.error("expected the 30-case pre-change capture")
-    args.output.write_text(diagnose(records))
+    report = diagnose(records)
+    if args.full_observations:
+        full = [Observation.model_validate(row) for row in json.loads(args.full_observations.read_text())]
+        if {row.idea_id for row in full} != {row.idea_id for row in records} or len(full) != len(records):
+            parser.error("full observations must cover the same 30 cases")
+        report += "\n" + diagnose(
+            raw_capture(full, load_config(args.config)), "Full-corpus uncalibrated control",
+            "The second capture uses the regenerated full M6 corpus and updated retrieval. "
+            "Each row restores the raw M10 feasibility score on its captured evidence. The control",
+        ).replace("# Full-corpus uncalibrated control", "## Full-corpus uncalibrated control", 1)
+    args.output.write_text(report)
 
 
 if __name__ == "__main__":
