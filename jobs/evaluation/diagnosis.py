@@ -82,12 +82,12 @@ def main() -> None:
     parser.add_argument("--full-observations", type=Path)
     parser.add_argument("--config", type=Path)
     args = parser.parse_args()
-    records = [Observation.model_validate(row) for row in json.loads(args.observations.read_text())]
+    records = [Observation.model_validate(row) for row in json.loads(args.observations.read_text(encoding="utf-8"))]
     if len(records) != 30:
         parser.error("expected the 30-case pre-change capture")
     report = diagnose(records)
     if args.full_observations:
-        full = [Observation.model_validate(row) for row in json.loads(args.full_observations.read_text())]
+        full = [Observation.model_validate(row) for row in json.loads(args.full_observations.read_text(encoding="utf-8"))]
         if {row.idea_id for row in full} != {row.idea_id for row in records} or len(full) != len(records):
             parser.error("full observations must cover the same 30 cases")
         report += "\n" + diagnose(
@@ -95,7 +95,7 @@ def main() -> None:
             "The second capture uses the regenerated full M6 corpus and updated retrieval. "
             "Each row restores the raw M10 feasibility score on its captured evidence. The control",
         ).replace("# Full-corpus uncalibrated control", "## Full-corpus uncalibrated control", 1)
-    args.output.write_text(report)
+    args.output.write_text(report, encoding="utf-8")
 
 
 if __name__ == "__main__":
