@@ -198,10 +198,10 @@ async def find_gaps(calls: Calls, query: str, interests: list[str], now: datetim
     if not topics:
         topics = [(niche.name, None, niche.growth) for niche in ranked[:5]]
     gaps: list[Gap] = []
-    for name, tag, growth in topics:
+    for name, topic_filter, growth in topics:
         payload: dict[str, object] = {"query": f"{name} {query}"[:500], "k": 10}
-        if tag is not None:
-            payload["niches"] = [tag]
+        if topic_filter is not None:
+            payload["niches"] = [topic_filter]
         evidence = await calls.request(
             "gap_analysis", "kb", "/search", search_results, parent=step, pages=1,
             payload=payload,
