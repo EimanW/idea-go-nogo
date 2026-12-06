@@ -184,15 +184,15 @@ class SQLAlchemyGatewayRepository:
                 result = {**result, "ideas": saved}
             else:
                 verdict = Verdict.model_validate(result)
-                version = session.scalar(
+                validated_version = session.scalar(
                     select(IdeaVersion).join(Idea, IdeaVersion.idea_id == Idea.id).where(
                         Idea.user_id == user_id, Idea.id == verdict.idea_id,
                         IdeaVersion.version == verdict.version,
                     )
                 )
-                if version is None or verdict.run_id != run_id:
+                if validated_version is None or verdict.run_id != run_id:
                     raise ValueError("Invalid validation verdict owner or version")
-                self._save_verdict(session, version.id, verdict.verdict, verdict.score,
+                self._save_verdict(session, validated_version.id, verdict.verdict, verdict.score,
                                    verdict.confidence, result, verdict.scores)
             run.status = "completed"
             run.result = result
