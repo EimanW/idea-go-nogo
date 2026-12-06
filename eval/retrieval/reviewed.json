@@ -1,0 +1,247 @@
+{
+  "status": "human-reviewed",
+  "corpus_sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
+  "queries": [
+    {
+      "id": "q01",
+      "query": "lightweight offline markdown notes app with two way links for class",
+      "filters": {},
+      "relevant": [
+        "card_f0309de0b699795fd37b01c8",
+        "card_66666fe792428205d5fa9743",
+        "card_4369601ae0f0da249972cc04"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q02",
+      "query": "calendar that rotates through a list of repeating workout or study tasks",
+      "filters": {},
+      "relevant": [
+        "card_ffd9067ae0588d3dbd95c3ff",
+        "card_b0343c25e085381f5671bc7d",
+        "card_5c89ecc7f96acc7c4f17cd2b"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q03",
+      "query": "android phone usage limiter that keeps all activity logs on the device",
+      "filters": {},
+      "relevant": [
+        "card_1a242ae7e2b16221d10030e5"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q04",
+      "query": "self hosted team task board with kanban or spreadsheet views",
+      "filters": {
+        "niches": [
+          "open-source"
+        ]
+      },
+      "relevant": [
+        "card_51ad76d8bbd8e3a4f20df33b",
+        "card_7c69b89f658a40121be229cf",
+        "card_248cba42f375e451c88f4743",
+        "card_5683ffef6319bb496df86e92"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q05",
+      "query": "automatic background work hours tracker that detects idle time across OSes",
+      "filters": {},
+      "relevant": [
+        "card_e48bdc39dd6156c27bb23d27"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q06",
+      "query": "simple version history and diff viewer for latex thesis or plain text writing",
+      "filters": {},
+      "relevant": [
+        "card_e1ff7391346a85738339926b",
+        "card_cd3e864abd8e42672570a162"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q07",
+      "query": "shared monthly budget and expense app for two people on mobile",
+      "filters": {},
+      "relevant": [
+        "card_bae36da9a2320ef9cfe32c60"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q08",
+      "query": "open source requirements tracking software that flags child items when a parent changes",
+      "filters": {
+        "sources": [
+          "stackexchange"
+        ],
+        "niches": [
+          "requirements-management"
+        ]
+      },
+      "relevant": [
+        "card_519c7c22ff712e529f310457"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q09",
+      "query": "how to version control sqlite database schema migrations like ssdt",
+      "filters": {},
+      "relevant": [
+        "card_46b96ee12ae5a42101b1a534"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q10",
+      "query": "automatically group user crash reports and count affected users",
+      "filters": {},
+      "relevant": [
+        "card_b873e7510a85f2d252f61197"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q11",
+      "query": "data visualization plugins for plotting climate or spatial stats on leaflet maps",
+      "filters": {},
+      "relevant": [
+        "card_b6e79ab28ee9c5393299faa2"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q12",
+      "query": "open source analytics dashboard where non technical users query data in plain english",
+      "filters": {
+        "niches": [
+          "analytics",
+          "data-visualization"
+        ],
+        "published_after": "2019-01-01T00:00:00Z"
+      },
+      "relevant": [
+        "card_559588ace9e2ef5f646f5ab4"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q13",
+      "query": "free open source file sync across usb drives and local network without google drive",
+      "filters": {},
+      "relevant": [
+        "card_c9d23dc3d8574ff41c27193c"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q14",
+      "query": "cookieless open source website traffic and download tracker",
+      "filters": {},
+      "relevant": [
+        "card_cb56f6a1b58bc019e4915c22"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q15",
+      "query": "pomodoro focus timer desktop app that records completed study or work sessions",
+      "filters": {},
+      "relevant": [
+        "card_462a3c66b3a0e4612dec8841"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q16",
+      "query": "offline desktop note organizer with custom metadata properties like notion",
+      "filters": {
+        "niches": [
+          "note-taking"
+        ],
+        "published_after": "2020-01-01T00:00:00Z"
+      },
+      "relevant": [
+        "card_63ba504f882c34bb48d2dc25"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q17",
+      "query": "small team chat tool where messages turn into tasks and remind you about open work",
+      "filters": {},
+      "relevant": [
+        "card_a7d563a40475e722fb17f8cd",
+        "card_64191f4e0b90229052e5b81b"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q18",
+      "query": "windows pdf viewer for grad students to highlight and index key excerpts",
+      "filters": {
+        "sources": [
+          "stackexchange"
+        ],
+        "niches": [
+          "pdf"
+        ],
+        "published_before": "2026-01-01T00:00:00Z"
+      },
+      "relevant": [
+        "card_750db88d7b5ce586d8811508"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q19",
+      "query": "habit app that lets me set weekly hour targets instead of daily checkmarks",
+      "filters": {},
+      "relevant": [
+        "card_1badda4ed231b9bb8f0c843f",
+        "card_dd7ea16edab7150cdd46f5d2"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    },
+    {
+      "id": "q20",
+      "query": "tool to version large binary builds and multi gigabyte files outside regular git",
+      "filters": {},
+      "relevant": [
+        "card_1e422d04745efaa8cf28161d",
+        "card_25c45a4d79058247c838b1a9"
+      ],
+      "author": "Eiman Wasim",
+      "reviewer": "M Huzaima"
+    }
+  ]
+}
