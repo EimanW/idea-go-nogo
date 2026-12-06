@@ -66,7 +66,7 @@ docker compose -f platform/kb/compose.yaml run --rm ingestion
 Invoke-RestMethod http://127.0.0.1:18086/ready
 ```
 
-The Kubernetes overlay expects the Phase 1 namespace, DNS, default-deny and PostgreSQL plus the Phase 2 acquisition claim named `scout-acquisition`. Land reviewed PR #11 before using the integrated platform base and reviewed PR #13 before activating acquisition-fed ingestion. The Phase 3 branch can ingest existing exports and run CI independently. Build `idea-kb:$revision` and `idea-postgres-vector:$revision` locally or obtain the same tags from the approved registry. After a PostgreSQL backup, update only the existing StatefulSet image in place to the tested vector build. Retain its PostgreSQL 16 PVC. Use the configured installation's procedure to populate Secrets `kb-db-reader` and `kb-db-writer` (key `url`), and keep their values out of Git. Use separate DSNs and grant reader access after applying migrations.
+The Kubernetes overlay expects the Phase 1 namespace, DNS, default-deny and PostgreSQL plus the Phase 2 acquisition claim named `scout-acquisition`. PRs #11 and #13 supply these dependencies on `dev`. Build `idea-kb:$revision` and `idea-postgres-vector:$revision` locally or obtain the same tags from the approved registry. After a PostgreSQL backup, update only the existing StatefulSet image in place to the tested vector build. Retain its PostgreSQL 16 PVC. Use the configured installation's procedure to populate Secrets `kb-db-reader` and `kb-db-writer` (key `url`), and keep their values out of Git. Use separate DSNs and grant reader access after applying migrations.
 
 ```powershell
 $revision = git rev-parse HEAD
@@ -83,5 +83,7 @@ kubectl --kubeconfig $kubeconfig -n idea-validator rollout status deploy/kb
 ```
 
 The bootstrap Job expects `/data/daily/records.jsonl`; create a bounded upstream acquisition run or render a different completed export path before applying it. For repeats, use a distinct Job name derived from the suspended CronJob. Schedule M6i after the M4 collector completes and keep both schedules suspended until the deployment is ready. The ingestion mount is read-only, and the runtime model is already present. Calico permits only the database port and cluster DNS from KB and ingestion workloads. Pods labelled `orchestrator` or `analyst` can reach KB on port 8000. M5 owns application egress.
+
+Both independently reviewed hybrid benchmarks passed the frozen local gate. Licensed Recall@5/MRR was 0.9500/0.8917 on 130 cards. Full-corpus Recall@5/MRR was 0.6425/0.8292 on 2,401 cards. The [retrieval results](../eval/retrieval/results.md) contain the corpus and query pins, per-query scores and limitations.
 
 [Evaluation workflow](../eval/retrieval/README.md) · [Retrieval ADR](decisions/003-hybrid-retrieval.md)
