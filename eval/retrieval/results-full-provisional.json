@@ -1,7 +1,7 @@
 {
   "configurations": {
     "hybrid": {
-      "elapsed_seconds": 2.592,
+      "elapsed_seconds": 2.268,
       "meets_threshold": true,
       "metrics": {
         "mrr": 0.8,
@@ -117,17 +117,17 @@
           "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
           "ranked_card_ids": [
             "card_9e2e41bc732c4a3830170bef",
-            "card_e3e57521721474eede4320fe",
-            "card_f9cd09aef7f5af00362285c0",
-            "card_626d8b2bd6e673549c1e09f5",
-            "card_fbd9e01f036b98ba6028c54e"
+            "card_9805bb605f462eb08a0349cf",
+            "card_f2b6d2268df980981b71719d",
+            "card_ed27b97510eb5b3bd0661cc0",
+            "card_1b81e61f83517a4acad337c1"
           ],
           "ranked_evidence_ids": [
             "card_9e2e41bc732c4a3830170bef#c16585997683189188687",
-            "card_e3e57521721474eede4320fe#c17931103795324538326",
-            "card_f9cd09aef7f5af00362285c0#c6668822098804918894",
-            "card_626d8b2bd6e673549c1e09f5#c15984914873442712193",
-            "card_fbd9e01f036b98ba6028c54e#c16380166824684730387"
+            "card_9805bb605f462eb08a0349cf#c14785572586842589096",
+            "card_f2b6d2268df980981b71719d#c4150591111261167037",
+            "card_ed27b97510eb5b3bd0661cc0#c5461838183503181814",
+            "card_1b81e61f83517a4acad337c1#c7100573707387047210"
           ],
           "recall_at_5": 1.0,
           "relevant_card_ids": [
@@ -502,7 +502,7 @@
       ]
     },
     "lexical": {
-      "elapsed_seconds": 1.37,
+      "elapsed_seconds": 1.292,
       "meets_threshold": false,
       "metrics": {
         "mrr": 0.32416666666666666,
@@ -1015,7 +1015,7 @@
       ]
     },
     "vector": {
-      "elapsed_seconds": 0.806,
+      "elapsed_seconds": 0.394,
       "meets_threshold": true,
       "metrics": {
         "mrr": 0.7333333333333333,
@@ -1131,17 +1131,17 @@
           "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
           "ranked_card_ids": [
             "card_9e2e41bc732c4a3830170bef",
-            "card_fbd9e01f036b98ba6028c54e",
             "card_9805bb605f462eb08a0349cf",
             "card_f2b6d2268df980981b71719d",
-            "card_e3e57521721474eede4320fe"
+            "card_2a4920231d150b17de9350bd",
+            "card_9ce8b153b7f132db2e0e921c"
           ],
           "ranked_evidence_ids": [
             "card_9e2e41bc732c4a3830170bef#c16585997683189188687",
-            "card_fbd9e01f036b98ba6028c54e#c16380166824684730387",
             "card_9805bb605f462eb08a0349cf#c14785572586842589096",
             "card_f2b6d2268df980981b71719d#c4150591111261167037",
-            "card_e3e57521721474eede4320fe#c17931103795324538326"
+            "card_2a4920231d150b17de9350bd#c16923533011522403736",
+            "card_9ce8b153b7f132db2e0e921c#c3785342533362284519"
           ],
           "recall_at_5": 1.0,
           "relevant_card_ids": [
@@ -1516,7 +1516,7 @@
   },
   "corpus_cards": 2401,
   "corpus_sha256": "e209b1c6eca1c0380293b83f27cbed0c97d48aeb45d60bcbbacbf05d3e316c6e",
-  "elapsed_seconds": 5.469,
+  "elapsed_seconds": 4.744,
   "model_key": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41:onnx/model_quint8_avx2.onnx:mean-l2-v1",
   "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
   "query_count": 20,
@@ -1537,7 +1537,7 @@
       "token_overlap": 0.1
     },
     "rrf_offset": 30,
-    "vector_index": "hnsw cosine, ef_search=160, exact with filters"
+    "vector_index": "hnsw cosine, ef_search=40, exact with filters"
   },
   "thresholds": {
     "mrr": 0.5,

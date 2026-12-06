@@ -29,7 +29,7 @@ RETRIEVAL_CONFIG = {
     "fusion_window": FUSION_WINDOW, "rrf_offset": RRF_OFFSET, "minimum_cosine": MIN_COSINE,
     "fusion_branch_weights": {"lexical": BRANCH_WEIGHTS[0], "vector": BRANCH_WEIGHTS[1]},
     "reranking_weights": {"rrf": WEIGHTS[0], "cosine": WEIGHTS[1], "token_overlap": WEIGHTS[2]},
-    "vector_index": "hnsw cosine, ef_search=160, exact with filters",
+    "vector_index": "hnsw cosine, ef_search=40, exact with filters",
 }
 
 
@@ -111,7 +111,7 @@ def semantic(db: Connection[DictRow], filters: Filters, vector: str) -> list[Can
         rows = db.execute(nearest, [MODEL_KEY, *args, vector, CANDIDATES]).fetchall()
     else:
         with db.transaction():
-            db.execute("SET LOCAL hnsw.ef_search = 160")
+            db.execute("SET LOCAL hnsw.ef_search = 40")
             db.execute("SET LOCAL hnsw.iterative_scan = 'strict_order'")
             rows = db.execute(SQL("""
                 WITH nearest AS MATERIALIZED (

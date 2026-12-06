@@ -1,7 +1,7 @@
 {
   "configurations": {
     "hybrid": {
-      "elapsed_seconds": 0.735,
+      "elapsed_seconds": 0.444,
       "meets_threshold": true,
       "metrics": {
         "mrr": 0.9166666666666666,
@@ -495,7 +495,7 @@
       ]
     },
     "lexical": {
-      "elapsed_seconds": 0.139,
+      "elapsed_seconds": 0.107,
       "meets_threshold": true,
       "metrics": {
         "mrr": 0.5516666666666666,
@@ -996,7 +996,7 @@
       ]
     },
     "vector": {
-      "elapsed_seconds": 0.389,
+      "elapsed_seconds": 0.297,
       "meets_threshold": true,
       "metrics": {
         "mrr": 0.9099999999999999,
@@ -1492,7 +1492,7 @@
   },
   "corpus_cards": 130,
   "corpus_sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
-  "elapsed_seconds": 1.718,
+  "elapsed_seconds": 1.468,
   "model_key": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41:onnx/model_quint8_avx2.onnx:mean-l2-v1",
   "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
   "query_count": 20,
@@ -1513,7 +1513,7 @@
       "token_overlap": 0.1
     },
     "rrf_offset": 30,
-    "vector_index": "hnsw cosine, ef_search=160, exact with filters"
+    "vector_index": "hnsw cosine, ef_search=40, exact with filters"
   },
   "thresholds": {
     "mrr": 0.5,

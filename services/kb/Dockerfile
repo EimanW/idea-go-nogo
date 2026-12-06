@@ -8,7 +8,9 @@ RUN PYTHONPATH=/install/lib/python3.12/site-packages python -m model_setup.provi
 
 FROM python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
 WORKDIR /app
-RUN apt-get update && apt-get upgrade -y \
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && printf 'Acquire::Retries "2";\nAcquire::https::Timeout "30";\n' > /etc/apt/apt.conf.d/80-download-timeout \
+    && apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 app && useradd --uid 10001 --gid 10001 --no-create-home app
