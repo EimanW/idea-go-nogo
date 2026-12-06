@@ -1,0 +1,67 @@
+[
+  {
+    "source": "hackernews",
+    "query": "project management",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "developer tools",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "startup analytics",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "personal finance",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "task manager",
+    "mode": "show"
+  },
+  {
+    "source": "github",
+    "query": "project management"
+  },
+  {
+    "source": "github",
+    "query": "developer tools"
+  },
+  {
+    "source": "github",
+    "query": "analytics dashboard"
+  },
+  {
+    "source": "github",
+    "query": "time tracker"
+  },
+  {
+    "source": "github",
+    "query": "expense tracker"
+  },
+  {
+    "source": "stackexchange",
+    "query": "project management"
+  },
+  {
+    "source": "stackexchange",
+    "query": "task management"
+  },
+  {
+    "source": "stackexchange",
+    "query": "time tracking"
+  },
+  {
+    "source": "stackexchange",
+    "query": "note taking"
+  },
+  {
+    "source": "stackexchange",
+    "query": "calendar"
+  }
+]

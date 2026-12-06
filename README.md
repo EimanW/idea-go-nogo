@@ -1,5 +1,10 @@
 # idea-go-nogo
 
+## Run the starter platform
+
+Use the [platform runbook](k8s/README.md) to start the complete starter stack with
+Compose, reproduce the kind deployment, or configure Jenkins delivery.
+
 ## Run the gateway and web UI locally
 
 The UI calls only the API gateway. Start the local Postgres and Redis services,

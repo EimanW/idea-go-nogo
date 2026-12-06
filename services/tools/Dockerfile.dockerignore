@@ -1,0 +1,13 @@
+**
+!services/
+!services/__init__.py
+!services/tools/
+!services/tools/__init__.py
+!services/tools/src/
+!services/tools/src/*.py
+!services/tools/requirements.txt
+!shared/
+!shared/schemas/
+!shared/schemas/pyproject.toml
+!shared/schemas/schemas/
+!shared/schemas/schemas/*.py
