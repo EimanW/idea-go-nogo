@@ -5,7 +5,7 @@ pipeline {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()
         timestamps()
-        timeout(time: 35, unit: 'MINUTES')
+        timeout(time: 115, unit: 'MINUTES')
     }
 
     triggers {
@@ -60,13 +60,17 @@ pipeline {
             }
         }
 
-        stage('Nightly evaluation') {
+        stage('Eval') {
             when { triggeredBy 'TimerTrigger' }
             steps {
                 script {
                     if (fileExists('jobs/evaluation/nightly.sh')) {
                         withCredentials([file(credentialsId: 'idea-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
-                            sh 'sh jobs/evaluation/nightly.sh'
+                            try {
+                                sh 'sh jobs/evaluation/nightly.sh'
+                            } finally {
+                                archiveArtifacts artifacts: 'eval/results/nightly.log', allowEmptyArchive: true
+                            }
                         }
                     } else {
                         echo 'Nightly evaluation deferred until the reviewed Phase 4 evaluation entry point is available.'

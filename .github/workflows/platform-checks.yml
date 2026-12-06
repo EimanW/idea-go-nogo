@@ -40,6 +40,8 @@ jobs:
             context: .
           - service: ui
             context: services/ui
+          - service: orchestrator
+            context: .
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Build and export image
@@ -70,6 +72,6 @@ jobs:
       - name: Validate application Kubernetes resource schemas
         run: |
           set -o pipefail
-          kubectl kustomize k8s | docker run --rm -i \
+          { kubectl kustomize k8s; printf '\n---\n'; cat k8s/orchestration.yaml; printf '\n---\n'; cat k8s/eval-job.yaml; } | docker run --rm -i \
             ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c \
             -strict -summary -kubernetes-version 1.35.0

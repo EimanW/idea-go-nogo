@@ -1,5 +1,6 @@
 """M5 is the only upstream called by Scout and the acquisition job."""
 
+from contextvars import ContextVar
 import os
 from typing import Protocol
 
@@ -10,6 +11,7 @@ from schemas.acquisition import SearchRequest, SearchResponse
 
 TOOLS_URL = "http://tools:8000"
 SCOUTS_URL = "http://scouts:8000"
+BUDGET_HEADERS: ContextVar[dict[str, str] | None] = ContextVar("budget_headers", default=None)
 
 
 class SearchClient(Protocol):
@@ -36,7 +38,9 @@ class ToolClient:
 
     async def search(self, request: SearchRequest) -> SearchResponse:
         try:
-            response = await self.client.post("/search", json=request.model_dump(mode="json"))
+            response = await self.client.post(
+                "/search", json=request.model_dump(mode="json"), headers=BUDGET_HEADERS.get(),
+            )
             response.raise_for_status()
             result = SearchResponse.model_validate_json(response.content)
             if (

@@ -241,3 +241,6 @@ services/finetune/logs/*.log
 jobs/finetune/adapters/
 jobs/finetune/models/
 jobs/finetune/logs/*.log
+
+/traces/
+/logs/

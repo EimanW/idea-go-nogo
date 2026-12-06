@@ -1,0 +1,213 @@
+{
+  "date_pkt": "2026-12-06",
+  "kb": {
+    "revision": "0d8fa26643b493dd0bed10cd32e37b5cca1828da",
+    "snapshot_sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
+    "cards": 130,
+    "indexed_chunks": 130,
+    "niche_tags": 141
+  },
+  "validate": {
+    "title": "Markdown notes to spaced repetition flashcards",
+    "run_id": "cd7a251a-e82a-4e6e-981f-8be3d1ff8947",
+    "events": [
+      "agent_started",
+      "question",
+      "approval_needed",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "spend",
+      "tool_call",
+      "done"
+    ],
+    "verdict": "PIVOT",
+    "evidence": 20,
+    "non_abstaining": 6,
+    "gates": {},
+    "cited_ids": [
+      "card_fbcd76b0ae219f985da113d2#c11953350260581063377"
+    ],
+    "trace_records": 32,
+    "successful_tools": [
+      "kb",
+      "scorer",
+      "scouts",
+      "verdict"
+    ],
+    "errors": [],
+    "critic_checks": 6,
+    "critic_supported": 0
+  },
+  "replay": {
+    "terminal_verdict": "PIVOT",
+    "responses_replayed": 11
+  },
+  "critic": {
+    "claim_results": [
+      true,
+      false
+    ],
+    "challenge_score_before": 3.0,
+    "challenge_score_after": 2.5
+  },
+  "operations_endpoints": {
+    "dashboard": 200,
+    "metrics": 200,
+    "drift": 200
+  },
+  "discover": {
+    "run_id": "6ae89cba-4763-48d8-9dcd-19c2a8c15593",
+    "events": [
+      "agent_started",
+      "agent_started",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "approval_needed",
+      "tool_call",
+      "tool_call",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "llm_call",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "llm_call",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "spend",
+      "llm_call",
+      "llm_call",
+      "llm_call",
+      "tool_call",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "agent_started",
+      "llm_call",
+      "llm_call",
+      "done"
+    ],
+    "ideas": [
+      {
+        "title": "Organization Project Directory",
+        "verdict": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "title": "Organization Project Checklist",
+        "verdict": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "title": "Tracking Time Offline Notebook",
+        "verdict": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "title": "Tracking Time Checklist",
+        "verdict": "INSUFFICIENT_EVIDENCE"
+      }
+    ],
+    "trace_records": 123,
+    "successful_tools": [
+      "kb",
+      "scorer",
+      "verdict"
+    ],
+    "errors": [
+      "scorer: ValueError"
+    ],
+    "critic_checks": 17,
+    "critic_supported": 0,
+    "cited_ideas": 4
+  },
+  "drift": {
+    "passed_ingestions": 2,
+    "cards": 130,
+    "niche_tags": 141,
+    "previous_verdicts": {
+      "PIVOT": 1,
+      "INSUFFICIENT_EVIDENCE": 3
+    },
+    "current_verdicts": {
+      "PIVOT": 17,
+      "INSUFFICIENT_EVIDENCE": 13
+    },
+    "distribution_shift": 0.31666666666666665
+  }
+}
