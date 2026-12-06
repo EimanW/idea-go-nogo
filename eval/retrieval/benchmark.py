@@ -76,7 +76,7 @@ def evaluate(corpus: Path, query_file: Path) -> dict[str, object]:
     corpus_data = corpus.read_bytes()
     corpus_id = hashlib.sha256(corpus_data).hexdigest()
     query_data = query_file.read_bytes()
-    query_set = QuerySet.model_validate_json(query_data)
+    query_set = QuerySet.model_validate_json(query_data.decode("utf-8-sig"))
     if query_set.corpus_sha256 != corpus_id:
         raise ValueError("query set pin does not match the snapshot checksum")
     snapshot = Snapshot.model_validate_json(corpus_data)

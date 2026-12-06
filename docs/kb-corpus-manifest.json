@@ -1,0 +1,56 @@
+{
+  "normalization_version": "m6-normalize-v1",
+  "inputs": [
+    {
+      "path": ".cache/sulaim/acquisition/bulk/records.jsonl",
+      "records": 2500,
+      "sha256": "db3b7bd9c7184e308fa3c123af152788df39b89ea1534e092eb213a33c6d1d60"
+    },
+    {
+      "path": ".cache/sulaim/runs/m5-m4-pilot-01/dataset/records.jsonl",
+      "records": 99,
+      "sha256": "ac87d5ff3bfc52f1a01ab77f0bebf5d4d51c5d8b749b320ea004703a34706359"
+    }
+  ],
+  "full_snapshot": {
+    "distribution": "regenerate locally from the two checksum-verified exports",
+    "sha256": "e209b1c6eca1c0380293b83f27cbed0c97d48aeb45d60bcbbacbf05d3e316c6e",
+    "records_in": 2599,
+    "invalid": 0,
+    "provider_duplicates": 6,
+    "excluded": 122,
+    "excluded_by_reason": {
+      "directory_or_link_collection": 8,
+      "general_discussion": 84,
+      "insufficient_repository_description": 30
+    },
+    "canonical_url_duplicates": 0,
+    "product_duplicate_links": 70,
+    "cross_source_product_links": 14,
+    "source_records": 2471,
+    "cards": 2401,
+    "cards_by_source": {
+      "github": 598,
+      "hackernews": 847,
+      "stackexchange": 970
+    },
+    "multi_source_cards": 14,
+    "active_chunks": 3196,
+    "cached_embeddings": 3185
+  },
+  "ci_snapshot": {
+    "dataset": "eval/retrieval/cc-by-sa-4.0.jsonl",
+    "dataset_sha256": "14efb2dde54aab0a973c75dcb47fac7b6c0aad6e07b98a973ffd0d32f6f73842e",
+    "sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
+    "cards": 130,
+    "license": "CC BY-SA 4.0"
+  },
+  "model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "artifact": "onnx/model_quint8_avx2.onnx",
+    "dimensions": 384,
+    "weights_sha256": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+    "tokenizer_sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+  }
+}
