@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
 import re
@@ -11,6 +12,13 @@ from schemas.acquisition import ScoutResponse
 from services.agentops.src.calls import Calls
 from services.critic.src.check import clean_evidence, delimited_quote, keywords
 
+from .calibration import calibrate_feasibility, estimate_feasibility
+
+QUERY_FILLER = frozenset(
+    "build building deliver make prototype first scope audience users using product project student "
+    "team teams platform workflow tool application one initial include requires should app service term".split()
+)
+PROVIDERS = frozenset({"github", "hackernews", "stackexchange"})
 EVIDENCE_LIST = TypeAdapter(list[EvidenceItem])
 ABSTENTION_REASON = re.compile(
     r"\b(?:no supporting evidence|insufficient evidence|not enough evidence|no relevant evidence)\b",
@@ -81,33 +89,74 @@ def source_features(
     return features
 
 
+def retrieval_query(title: str, description: str, niche: str = "") -> tuple[str, set[str]]:
+    anchors = keywords(f"{title} {niche}") - QUERY_FILLER
+    words = Counter(re.findall(r"[^\W_]{3,}", description.casefold()))
+    eligible = keywords(description) - anchors - QUERY_FILLER
+    terms = [term for term, _ in sorted(words.items(), key=lambda item: (-item[1], item[0]))
+             if term in eligible][:4]
+    return f"{title} {niche} {' '.join(terms)}".strip()[:500], anchors or set(terms)
+
+
+def merge_evidence(*groups: list[EvidenceItem]) -> list[EvidenceItem]:
+    cards: set[str] = set()
+    urls: set[str] = set()
+    selected = []
+    for group in groups:
+        for item in group:
+            if item.card_id in cards or item.url in urls:
+                continue
+            cards.add(item.card_id)
+            urls.add(item.url)
+            selected.append(item)
+    return selected
+
+
 async def acquire(
     calls: Calls, title: str, description: str, parent: str, *, now: datetime | None = None,
+    niche: str = "", seeds: list[EvidenceItem] | None = None, include_trend: bool = True,
 ) -> tuple[list[EvidenceItem], float | None]:
-    query = f"{title} {description}"[:500]
+    query, anchors = retrieval_query(title, description, niche)
     until = now or datetime.now(UTC)
     boundary = until - timedelta(days=30)
     previous = boundary - timedelta(days=30)
-    scout, kb, recent, prior = await gather(
+    work = [
         calls.request("scout", "scouts", "/scout", scout_results, parent=parent, pages=6,
-                      payload={"idea_title": title[:180], "description": description[:4000]}),
+                      payload={"idea_title": title[:180], "description": f"{niche} {description}".strip()[:4000]}),
         calls.request("retrieval", "kb", "/search", search_results, parent=parent, pages=1,
-                      payload={"query": query, "k": 10}),
-        calls.request("trend", "kb", "/search", search_results, parent=parent, pages=1,
-                      payload={"query": query, "k": 20, "published_after": boundary.isoformat(),
-                               "published_before": until.isoformat()}),
-        calls.request("trend", "kb", "/search", search_results, parent=parent, pages=1,
-                      payload={"query": query, "k": 20, "published_after": previous.isoformat(),
-                               "published_before": boundary.isoformat()}),
+                      payload={"query": query, "k": 20}),
+    ]
+    if include_trend:
+        work.extend(
+            calls.request("trend", "kb", "/search", search_results, parent=parent, pages=1,
+                          payload={"query": query, "k": 20, "published_after": start.isoformat(),
+                                   "published_before": end.isoformat()})
+            for start, end in ((boundary, until), (previous, boundary))
+        )
+    results = await gather(*work)
+    scout, kb = results[:2]
+    evidence = merge_evidence(
+        sanitize_evidence(calls, parent, [*(seeds or []), *(scout or []), *(kb or [])])
     )
-    clean_recent = sanitize_evidence(calls, parent, recent or [])
-    clean_prior = sanitize_evidence(calls, parent, prior or [])
-    growth = None if recent is None or prior is None else (
-        (len(clean_recent) - len(clean_prior)) / max(len(clean_prior), 1)
-    )
-    evidence = sanitize_evidence(calls, parent, [*(kb or []), *(scout or [])])
-    combined = {item.evidence_id: item for item in [*evidence, *clean_recent, *clean_prior]}
-    return list(combined.values()), growth
+    growth = None
+    if include_trend:
+        recent, prior = results[2:]
+        clean_recent = merge_evidence(sanitize_evidence(calls, parent, recent or []))
+        clean_prior = merge_evidence(sanitize_evidence(calls, parent, prior or []))
+        if recent is not None and prior is not None:
+            growth = (len(clean_recent) - len(clean_prior)) / max(len(clean_prior), 1)
+        evidence = merge_evidence(evidence, clean_recent, clean_prior)
+
+    platforms = {item.source.casefold() for item in evidence}
+    if "kb" in calls.urls and (len(platforms) < 2 or len(evidence) < 3):
+        extra = await calls.request(
+            "retrieval", "kb", "/search", search_results, parent=parent, pages=1,
+            payload={"query": query, "k": 12, "sources": sorted(PROVIDERS - platforms) if len(platforms) < 2 else []},
+        )
+        relevant = [item for item in sanitize_evidence(calls, parent, extra or [])
+                    if anchors and len(anchors & keywords(item.quote)) >= min(2, len(anchors))]
+        evidence = merge_evidence(evidence, relevant)
+    return evidence, growth
 
 
 def abstain(dimension: Dimension, features: dict[str, float], reason: str) -> DimensionScore:
@@ -192,6 +241,9 @@ async def score_dimensions(
         if result is None:
             reason = "Scorer unavailable or returned invalid output." if cards else "No usable citations."
             result = abstain(dimension, dimension_features, reason)
+        if dimension is Dimension.FEASIBILITY:
+            estimate = estimate_feasibility(title, description, features.get("available_hours", 0), evidence)
+            result = calibrate_feasibility(result, estimate)
         calls.trace.record(agent, parent=step, output={
             "dimension": dimension.value, "fallback": result.score is None,
             "score": result.model_dump(mode="json"),

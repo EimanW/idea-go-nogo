@@ -14,6 +14,7 @@ def main() -> None:
     parser.add_argument("--url", required=True)
     parser.add_argument("--orchestrator-url")
     parser.add_argument("--discover", action="store_true")
+    parser.add_argument("--min-actionable", type=int, choices=range(1, 6))
     parser.add_argument("--require-actionable", action="store_true")
     parser.add_argument("--require-kb", action="store_true")
     parser.add_argument("--title", default="Project management")
@@ -82,8 +83,13 @@ def main() -> None:
         if args.discover:
             assert 3 <= len(result["ideas"]) <= 5, result
             assert all(idea["gap_evidence_ids"] for idea in result["ideas"])
-            summary = {"ideas": [{"title": idea["title"], "verdict": idea["verdict"]["verdict"]}
-                                 for idea in result["ideas"]]}
+            summary = {
+                "ideas": [{"title": idea["title"], "verdict": idea["verdict"]["verdict"],
+                           "gap_evidence_ids": idea["gap_evidence_ids"]} for idea in result["ideas"]],
+                "non_abstaining_ideas": sum(
+                    idea["verdict"]["verdict"] != "INSUFFICIENT_EVIDENCE" for idea in result["ideas"]
+                ),
+            }
         else:
             assert len(result["scores"]) == 6 and result["versions"]["prompts"]
             ideas = client.get("/ideas").raise_for_status().json()
@@ -109,6 +115,9 @@ def main() -> None:
         elif args.require_kb:
             parser.error("--require-kb also requires --orchestrator-url")
         print(json.dumps({"run_id": run_id, "events": events, **summary}, indent=2), flush=True)
+        if args.min_actionable is not None:
+            found = summary.get("non_abstaining_ideas")
+            assert isinstance(found, int) and found >= args.min_actionable, "Too few Discover ideas received a decision"
         if args.require_actionable:
             assert summary.get("verdict") in {"GO", "PIVOT"}, "Expected a cited GO or PIVOT before evaluation"
 

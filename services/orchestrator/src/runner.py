@@ -206,9 +206,13 @@ class Supervisor:
         for proposal in proposals:
             card = proposal.card
             try:
+                evidence, _ = await acquire(
+                    calls, card.name, card.text, run.root, now=now, niche=proposal.gap.name,
+                    seeds=list(proposal.citations), include_trend=False,
+                )
                 verdict = await self.evaluate(
                     run, card.id, 1, card.name, card.text, profile,
-                    payload.profile_version, list(proposal.citations), proposal.gap.trend_growth,
+                    payload.profile_version, evidence, proposal.gap.trend_growth,
                 )
             except BudgetExceeded:
                 if not run.budget.approved:

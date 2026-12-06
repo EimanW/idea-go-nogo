@@ -25,6 +25,6 @@ def test_budget_reservation_is_atomic_and_extension_is_bounded() -> None:
         budget.reserve(Allowance(pages=1, steps=3))
     assert budget.used.steps == 1
     budget.authorize_extension()
-    budget.reserve(Allowance(pages=24))
+    budget.reserve(Allowance(pages=budget.limits.extension.pages))
     with pytest.raises(BudgetExceeded):
         budget.reserve(Allowance(pages=1))
