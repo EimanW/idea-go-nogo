@@ -4,6 +4,7 @@ x-gateway-environment: &gateway-environment
 
 services:
   postgres:
+    networks: [default, local-access]
     image: postgres:16.13-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
@@ -18,6 +19,7 @@ services:
       retries: 20
 
   redis:
+    networks: [default, local-access]
     image: redis:7.4.8-alpine
     ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
     volumes: ["redis_data:/data"]
@@ -70,6 +72,7 @@ services:
       retries: 20
 
   ui:
+    networks: [default, local-access]
     image: idea-ui:${IMAGE_TAG:-local}
     build: services/ui
     environment:
@@ -86,6 +89,7 @@ services:
       retries: 20
 
   scorer:
+    networks: [default, local-access]
     profiles: ["ml"]
     build:
       context: .
@@ -93,7 +97,7 @@ services:
     environment:
       MODEL_PATH: /models/m10-rubric.gguf
       MODEL_BACKEND: gguf
-      MODEL_THREADS: "4"
+      MODEL_THREADS: ${SCORER_THREADS:-4}
     ports:
       - "127.0.0.1:${SCORER_PORT:-8001}:8000"
     volumes:
@@ -160,6 +164,7 @@ networks:
   default:
     internal: true
   acquisition-egress: {}
+  local-access: {}
 
 
 volumes:
