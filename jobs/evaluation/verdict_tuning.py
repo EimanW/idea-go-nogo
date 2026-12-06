@@ -105,11 +105,15 @@ def main() -> int:
     else:
         reason = "Neither candidate improved the tuning subset without a regression in agreement or false GOs."
     scored = sum("scorer" in row.tools_succeeded for row in records)
+    fully_scored = sum(len(row.verdict.scores) == 6 and
+                       all(score.score is not None for score in row.verdict.scores) for row in records)
+    assignment = {label: sum(after["confusion_matrix"][actual][label] for actual in LABELS) for label in LABELS}
     args.report.write_text(f"""# Verdict tuning
 
-M11 used one fixed M9 capture across both configurations. The evaluation includes {len(records)}
+M11 used one fixed M9 capture across all configurations. The evaluation includes {len(records)}
 ideas, {before['draft_labels']} draft labels and {scored} ideas with at least one successful M10
-response. False GOs count cases expected to be NO-GO that received GO.
+response. {fully_scored} ideas received scores in all six dimensions. False GOs count cases
+expected to be NO-GO that received GO.
 
 ## Before
 
@@ -132,6 +136,10 @@ Tested two separate, two-point threshold changes.
 {reason}
 Selected `T_go={selected.thresholds.T_go:g}` and `T_no={selected.thresholds.T_no:g}`.
 The floor and weights use the existing versioned configuration.
+
+The selected configuration produced {assignment['GO']} GO, {assignment['PIVOT']} PIVOT,
+{assignment['NO-GO']} NO-GO and {assignment['INSUFFICIENT_EVIDENCE']} INSUFFICIENT_EVIDENCE.
+The distribution is part of the result when interpreting the false-GO count.
 
 The fixed split has {before['splits']['tune']['cases']} tuning cases and
 {before['splits']['holdout']['cases']} holdout cases. Coverage and draft labels limit what this

@@ -8,36 +8,36 @@
   "confusion_matrix": {
     "GO": {
       "GO": 0,
-      "PIVOT": 0,
+      "PIVOT": 5,
       "NO-GO": 0,
-      "INSUFFICIENT_EVIDENCE": 0
+      "INSUFFICIENT_EVIDENCE": 3
     },
     "PIVOT": {
       "GO": 0,
-      "PIVOT": 0,
+      "PIVOT": 6,
       "NO-GO": 0,
-      "INSUFFICIENT_EVIDENCE": 0
+      "INSUFFICIENT_EVIDENCE": 2
     },
     "NO-GO": {
       "GO": 0,
-      "PIVOT": 0,
+      "PIVOT": 3,
       "NO-GO": 0,
-      "INSUFFICIENT_EVIDENCE": 0
+      "INSUFFICIENT_EVIDENCE": 5
     },
     "INSUFFICIENT_EVIDENCE": {
       "GO": 0,
-      "PIVOT": 0,
+      "PIVOT": 3,
       "NO-GO": 0,
-      "INSUFFICIENT_EVIDENCE": 0
+      "INSUFFICIENT_EVIDENCE": 3
     }
   },
-  "cases": 0,
-  "agreement": 0,
+  "cases": 30,
+  "agreement": 0.3,
   "false_gos": 0,
-  "mode": "behavior-only",
-  "generated_at": "2026-12-06T08:18:58.266348+00:00",
+  "mode": "live",
+  "generated_at": "2026-12-06T08:57:21.044343+00:00",
   "label_counts": {
-    "draft": 0,
+    "draft": 30,
     "final": 0
   },
   "behavior": {
@@ -49,6 +49,729 @@
     "empty_source_handled": true,
     "invalid_json_abstained": true
   },
-  "live_scored_cases": 0,
-  "rows": []
+  "live_scored_cases": 30,
+  "fully_scored_cases": 18,
+  "rows": [
+    {
+      "id": "orchestration-01",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-01-f7900ddfe4a5",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-02",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-02-c64fc09ad652",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 11,
+      "non_abstaining_dimensions": 4,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 4
+      }
+    },
+    {
+      "id": "orchestration-03",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-03-7c3ed198ca94",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 10,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-04",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-04-5ed199fbd966",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-05",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-05-71778d21fad0",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 12,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-06",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-06-676265cd15bc",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 17,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-07",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-07-02da9fdfe21c",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 18,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-08",
+      "expected": "GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-08-642ec6410155",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-09",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-09-37d9a2808674",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 11,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-10",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-10-600e284aa283",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-11",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-11-f7e10f2490ff",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 14,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-12",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-12-5c3ec93732a4",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-13",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-13-9afd499b0141",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 4,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-14",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-14-fad0da26ad97",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-15",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-15-3edcb8b4cf51",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-16",
+      "expected": "NO-GO",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-16-f305e8797190",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 17,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-17",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-17-5e12e1c44ff8",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-18",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-18-99f1ea8353d8",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-19",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-19-1c7031156e69",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 15,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-20",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-20-36b31f5512ea",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 11,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-21",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-21-22a1c9d5025c",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 16,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-22",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-22-0b5de6921cf7",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 4,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    },
+    {
+      "id": "orchestration-23",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-23-685e18a860dd",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 18,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-24",
+      "expected": "PIVOT",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-24-efe123cf0908",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 17,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-25",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-25-8644a907330b",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 11,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-26",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-26-ff852c824dde",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 20,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-27",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "PIVOT",
+      "run_id": "eval-orchestration-27-bc23ddf65e4a",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 12,
+      "non_abstaining_dimensions": 6,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-28",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-28-45523c5b541f",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 10,
+      "non_abstaining_dimensions": 4,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 4
+      }
+    },
+    {
+      "id": "orchestration-29",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-29-204e56945ed8",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 10,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {}
+    },
+    {
+      "id": "orchestration-30",
+      "expected": "INSUFFICIENT_EVIDENCE",
+      "label_source": "draft",
+      "received": "INSUFFICIENT_EVIDENCE",
+      "run_id": "eval-orchestration-30-229e67d2ea91",
+      "versions": {
+        "engine": "m11@v1",
+        "rubrics": "competition@v1,demand_pain@v1,differentiation@v1,feasibility@v1,learning@v1,risk@v1",
+        "profile_weights": "w1",
+        "prompts": "e5292eb1f1981a54",
+        "rubric_set": "764163b327068924"
+      },
+      "evidence_items": 11,
+      "non_abstaining_dimensions": 5,
+      "tools_succeeded": [
+        "kb",
+        "scorer",
+        "scouts",
+        "verdict"
+      ],
+      "errors": {
+        "scorer:ValueError": 2
+      }
+    }
+  ],
+  "backend": "native_mlx",
+  "kb_cards": 130,
+  "predicted_distribution": {
+    "GO": 0,
+    "PIVOT": 17,
+    "NO-GO": 0,
+    "INSUFFICIENT_EVIDENCE": 13
+  },
+  "model_transport_timeouts": 0
 }

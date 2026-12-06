@@ -195,5 +195,19 @@
     "critic_checks": 17,
     "critic_supported": 0,
     "cited_ideas": 4
+  },
+  "drift": {
+    "passed_ingestions": 2,
+    "cards": 130,
+    "niche_tags": 141,
+    "previous_verdicts": {
+      "PIVOT": 1,
+      "INSUFFICIENT_EVIDENCE": 3
+    },
+    "current_verdicts": {
+      "PIVOT": 17,
+      "INSUFFICIENT_EVIDENCE": 13
+    },
+    "distribution_shift": 0.31666666666666665
   }
 }
