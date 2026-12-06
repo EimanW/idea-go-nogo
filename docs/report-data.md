@@ -225,7 +225,7 @@ Behavior checks (`eval/results/behavior.json`, run in CI): tools used, evidence 
 | gateway migration Job | 50m / 300m | 64Mi / 192Mi |
 | eval Job | 100m / 500m | 128Mi / 384Mi |
 
-**How these were measured.** Only the scorer was measured: Docker stats over four samples during two real scoring requests gave a 2,587.6 MiB peak and 7.93 cores. The memory request is 19% above that peak and the limit 38% above. The CPU request is half the observed peak rounded up and the limit is the full peak rounded up. The platform runbook (`k8s/README.md`) calls the other settings "starting settings", and says representative measurements are for a later phase. Measured usage for the other workloads (for example from `kubectl top`) is **MISSING**. The HPA targets 65% CPU with one to three gateway pods.
+**How these were measured.** Only the scorer was measured: Docker stats over four samples during two real scoring requests gave a 2,587.6 MiB peak and 7.93 cores. The memory request is 3,072 MiB and the limit 3,584 MiB; the scorer README describes these as 15% and 35% above the peak. The CPU request is half the observed peak rounded up and the limit is the full peak rounded up. The platform runbook (`k8s/README.md`) calls the other settings "starting settings", and says representative measurements are for a later phase. Measured usage for the other workloads (for example from `kubectl top`) is **MISSING**. The HPA targets 65% CPU with one to three gateway pods.
 
 ## 7. Tests per CI job
 
