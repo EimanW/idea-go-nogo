@@ -28,7 +28,7 @@ def diagnose(records: list[Observation]) -> str:
         dimensions = {score.dimension.value: score for score in verdict.scores}
         all_feasibility.append(dimensions["feasibility"].score)
         gate = verdict.gate_reasons
-        reasons.update(gate)
+        reasons.update(gate.keys())
         extra = ""
         if verdict.score is not None:
             weighted.append(verdict.score)
