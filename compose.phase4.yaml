@@ -1,0 +1,135 @@
+# Use with docker-compose.yml and a dedicated project.
+services:
+  postgres:
+    image: idea-postgres-vector:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: platform/kb/postgres.Dockerfile
+    ports: !reset []
+    environment:
+      KB_READER_PASSWORD: ${KB_READER_PASSWORD:?Set a dedicated KB reader password}
+      KB_WRITER_PASSWORD: ${KB_WRITER_PASSWORD:?Set a dedicated KB writer password}
+    volumes:
+      - ./platform/phase4/compose-db-init.sh:/docker-entrypoint-initdb.d/10-kb-roles.sh:ro
+    networks: [internal]
+  redis:
+    ports: !reset []
+    networks: [internal]
+  verdict:
+    networks: [internal]
+  migrate:
+    networks: [internal]
+  gateway:
+    env_file: !reset []
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set a dedicated Phase 4 JWT_SECRET}
+      UI_ORIGIN: http://localhost:${PHASE4_UI_PORT:-18084}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-300}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      RATE_LIMIT: ${RATE_LIMIT:-60/minute}
+      MAX_BODY_BYTES: ${MAX_BODY_BYTES:-1048576}
+      RUBRIC_VERSION: ${RUBRIC_VERSION:-r1}
+      RUN_BUDGET_USD: ${RUN_BUDGET_USD:-0.25}
+    networks: [internal]
+  ui:
+    ports: !reset []
+    networks: [internal, edge]
+  edge-relay:
+    image: python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
+    command: [python, /loopback-relay.py, compose]
+    ports: ["127.0.0.1:${PHASE4_UI_PORT:-18084}:8080"]
+    volumes: ["./platform/phase4/registry-relay.py:/loopback-relay.py:ro"]
+    user: "10001:10001"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      ui: {condition: service_healthy}
+    networks: [edge, edge-ingress]
+  tools:
+    profiles: !reset []
+    image: idea-tools:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/tools/Dockerfile
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      TOOLS_USE_GITHUB_TOKEN: "0"
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: !override [internal, external]
+  scouts:
+    profiles: !reset []
+    image: idea-scouts:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/scouts/Dockerfile
+    environment:
+      TOOLS_URL: http://tools:8000
+    depends_on:
+      tools: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+  kb-migrate:
+    image: idea-kb:${IMAGE_TAG:-local}
+    pull_policy: never
+    command: [python, -m, services.kb.src.db]
+    environment:
+      KB_DATABASE_URL: ${KB_WRITER_URL:?Set an isolated KB writer DSN}
+    depends_on:
+      postgres: {condition: service_healthy}
+    read_only: true
+    networks: [internal]
+  kb:
+    image: idea-kb:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/kb/Dockerfile
+    environment:
+      KB_DATABASE_URL: ${KB_READER_URL:?Set an isolated KB reader DSN}
+    depends_on:
+      kb-migrate: {condition: service_completed_successfully}
+    read_only: true
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [internal]
+  ingestion:
+    profiles: [jobs]
+    image: idea-kb:${IMAGE_TAG:-local}
+    command: [python, -m, jobs.ingestion, collect-export, /acquisition/records.jsonl]
+    environment:
+      KB_DATABASE_URL: ${KB_WRITER_URL:?Set an isolated KB writer DSN}
+    volumes:
+      - type: bind
+        source: ${KB_ACQUISITION_DIR:-./.cache/phase4/acquisition}
+        target: /acquisition
+        read_only: true
+        bind: {create_host_path: false}
+    depends_on:
+      kb-migrate: {condition: service_completed_successfully}
+    read_only: true
+    networks: [internal]
+  scorer:
+    ports: !reset []
+    networks: !override [internal]
+  orchestrator:
+    networks: [internal]
+networks:
+  internal:
+    internal: true
+  external: {}
+  edge:
+    internal: true
+  edge-ingress: {}

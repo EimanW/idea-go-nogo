@@ -4,77 +4,63 @@ pipeline {
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()
-        timestamps()
-        timeout(time: 115, unit: 'MINUTES')
+        timeout(time: 130, unit: 'MINUTES')
     }
 
     triggers {
         pollSCM('H/2 * * * *')
-        cron('H H(0-3) * * *')
+        cron('TZ=Asia/Karachi\nH 2 * * *')
     }
 
     environment {
-        DEMO_URL = 'http://localhost:8081'
+        DEMO_URL = 'http://idea-validator-control-plane:30080'
     }
 
     stages {
-        stage('Checkout') {
+        stage('Checkout reviewed source') {
             steps {
+                deleteDir()
                 checkout scm
-                script {
-                    env.IMAGE_TAG = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
-                }
+                sh 'mkdir -p phase4-evidence && git rev-parse HEAD | tee phase4-evidence/revision'
             }
         }
 
         stage('Quality checks') {
             when { not { triggeredBy 'TimerTrigger' } }
             steps {
-                sh 'sh scripts/platform/quality.sh'
+                sh 'sh scripts/platform/phase4-quality.sh'
             }
         }
 
-        stage('Build and tag images') {
+        stage('Build and scan SHA-tagged images') {
             when { not { triggeredBy 'TimerTrigger' } }
             steps {
-                sh '''
-                    set -eu
-                    docker build -f services/gateway/Dockerfile -t "idea-gateway:$IMAGE_TAG" .
-                    docker build -f services/verdict/Dockerfile -t "idea-verdict:$IMAGE_TAG" .
-                    docker build -f services/ui/Dockerfile -t "idea-ui:$IMAGE_TAG" services/ui
-                '''
+                sh 'python3 scripts/platform/phase4-images.py build'
+                sh 'python3 scripts/platform/phase4-images.py scan'
             }
         }
 
-        stage('Deliver, deploy and verify readiness') {
+        stage('Push to the local registry') {
+            when { not { triggeredBy 'TimerTrigger' } }
+            steps {
+                sh 'python3 scripts/platform/phase4-images.py publish'
+            }
+        }
+
+        stage('Deploy and verify readiness') {
             when { not { triggeredBy 'TimerTrigger' } }
             steps {
                 withCredentials([file(credentialsId: 'idea-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
-                    sh '''
-                        set -eu
-                        python3 scripts/platform/deploy.py --tag "$IMAGE_TAG" \
-                            --kubeconfig "$IDEA_KUBECONFIG" --origin "$DEMO_URL" \
-                            --rollback-on-failure
-                    '''
+                    sh 'python3 scripts/platform/phase4_deploy.py deploy --origin "$DEMO_URL"'
                 }
             }
         }
 
-        stage('Eval') {
+        stage('Nightly evaluation') {
             when { triggeredBy 'TimerTrigger' }
             steps {
-                script {
-                    if (fileExists('jobs/evaluation/nightly.sh')) {
-                        withCredentials([file(credentialsId: 'idea-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
-                            try {
-                                sh 'sh jobs/evaluation/nightly.sh'
-                            } finally {
-                                archiveArtifacts artifacts: 'eval/results/nightly.log', allowEmptyArchive: true
-                            }
-                        }
-                    } else {
-                        echo 'Nightly evaluation deferred until the reviewed Phase 4 evaluation entry point is available.'
-                    }
+                withCredentials([file(credentialsId: 'idea-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
+                    sh 'python3 scripts/platform/phase4-evaluation.py --mode evaluation'
                 }
             }
         }
@@ -82,7 +68,10 @@ pipeline {
 
     post {
         failure {
-            echo 'Delivery failed. Inspect migration, rollout, smoke and rollback output before promoting this revision.'
+            echo 'Delivery or evaluation failed. Review the archived run before promotion.'
+        }
+        always {
+            archiveArtifacts artifacts: 'phase4-evidence/*', allowEmptyArchive: true
         }
     }
 }

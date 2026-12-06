@@ -42,7 +42,7 @@ COPY rubrics/ ./rubrics/
 COPY jobs/evaluation/ ./jobs/evaluation/
 COPY eval/labelled/ ./eval/labelled/
 COPY eval/fixtures/ ./eval/fixtures/
-COPY eval/results/baseline.json ./eval/results/baseline.json
+COPY eval/results/baseline.json eval/results/behavior.json ./eval/results/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app PATH=/usr/local/bin:/usr/bin:/bin
 USER 10001:10001
 ENTRYPOINT []
