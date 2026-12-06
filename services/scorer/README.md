@@ -19,19 +19,22 @@ curl --fail http://127.0.0.1:8001/score -H 'Content-Type: application/json' \
 
 `docker compose --profile ml up --build scorer` provides an opt-in service (repository Postgres interpolation variables are still required). MODEL_THREADS controls CPU threads; MODEL_CHAT_FORMAT defaults to llama-3. A Qwen fallback must use chatml. MODEL_BACKEND=transformers with MODEL_PATH=/models/fused uses fused HF weights and requires a CPU torch/transformers derivative image. Hosted fallback reads the provider keys described in jobs/finetune/README.md. Token prices are required only to compute benchmark cost. Pass keys through the runtime environment.
 
-Weights ship as **GitHub release assets** with a checksum. The F16 GGUF is about 2.47 GB and exceeds the [per-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases). From the model directory, package it as 1 GiB parts:
+Weights ship as **GitHub release assets** (release `m10-v1`: <https://github.com/idea-go-nogo-team/idea-go-nogo/releases/tag/m10-v1>). The F16 GGUF is about 2.47 GB and exceeds the [per-asset limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), so the release holds two parts and a checksum file: `m10-rubric.gguf.part-aa`, `m10-rubric.gguf.part-ab` and `SHA256SUMS.txt`. The parts are the original file split at 1900 MiB. To publish a new release, run this from the model directory:
 
 ```sh
-shasum -a 256 m10-rubric.gguf > m10-rubric.gguf.sha256
-split -b 1073741824 -a 2 m10-rubric.gguf m10-rubric.gguf.part-
+split -b 1900m -a 2 m10-rubric.gguf m10-rubric.gguf.part-
+shasum -a 256 m10-rubric.gguf m10-rubric.gguf.part-* > SHA256SUMS.txt
 ```
 
-After downloading the parts and checksum into the mounted model directory:
+To use a release, download the parts and `SHA256SUMS.txt` into the mounted model directory, join them and verify:
 
 ```sh
+gh release download m10-v1 --repo idea-go-nogo-team/idea-go-nogo
 cat m10-rubric.gguf.part-* > m10-rubric.gguf
-shasum -a 256 -c m10-rubric.gguf.sha256
+shasum -a 256 -c SHA256SUMS.txt        # Linux: sha256sum -c SHA256SUMS.txt
 ```
+
+All three entries should print `OK`. The joined file's SHA-256 is `f4653a2497ecd5ed6e7ad32c576d0fcf45cad2e565f12e3d59874a4067d3d160`. Once the parts are deleted, `shasum -a 256 -c --ignore-missing SHA256SUMS.txt` checks only the joined file.
 
 Model files and release parts stay under the ignored model directory. The Docker build context excludes them.
 
