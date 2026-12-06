@@ -1,6 +1,6 @@
 {
   "base": {"tokens": 60000, "pages": 5, "steps": 18, "cost_usd": 0.25},
-  "extension": {"tokens": 200000, "pages": 24, "steps": 80, "cost_usd": 0.25},
+  "extension": {"tokens": 200000, "pages": 44, "steps": 100, "cost_usd": 0.25},
   "retries": 1,
   "tool_timeout_seconds": 52,
   "model_timeout_seconds": 308

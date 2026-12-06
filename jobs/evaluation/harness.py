@@ -64,17 +64,44 @@ class Observation(BaseModel):
     errors: dict[str, int]
 
 
-def load_labels(directory: Path) -> list[Reference]:
+def label_status(directory: Path) -> tuple[list[Reference], list[str], str]:
+    """Resolve labels. Returns (references, ids needing resolution, mode).
+
+    Per row: final_verdict wins. Otherwise two agreeing reviewer verdicts count as final.
+    Disagreeing reviewers mean "needs resolution" and the row is excluded. If at least one
+    human label exists, only human-labelled rows are used. With none, every row uses its draft.
+    """
     ideas = [LabelledIdea.model_validate_json(line)
              for line in (directory / "ideas.jsonl").read_text().splitlines() if line.strip()]
     with (directory / "labelling_sheet.csv").open(newline="") as handle:
-        final = {row["id"]: row["final_verdict"].strip().upper() for row in csv.DictReader(handle)}
-    if any(value and value not in LABELS for value in final.values()):
-        raise ValueError("Unknown final_verdict in labelling sheet")
-    return [
-        Reference(idea, final.get(idea.id) or idea.draft_verdict, "final" if final.get(idea.id) else "draft")
-        for idea in ideas
-    ]
+        rows = {row["id"]: row for row in csv.DictReader(handle)}
+
+    def cell(idea_id: str, column: str) -> str:
+        return (rows.get(idea_id, {}).get(column) or "").strip().upper()
+
+    for idea in ideas:
+        for column in ("final_verdict", "eiman_verdict", "sulaim_verdict"):
+            if cell(idea.id, column) and cell(idea.id, column) not in LABELS:
+                raise ValueError(f"Unknown {column} in labelling sheet")
+    human: dict[str, tuple[str, Literal["draft", "final"]]] = {}
+    unresolved: list[str] = []
+    for idea in ideas:
+        final, first, second = (cell(idea.id, c) for c in ("final_verdict", "eiman_verdict", "sulaim_verdict"))
+        if final:
+            human[idea.id] = (final, "final")
+        elif first and second:
+            if first == second:
+                human[idea.id] = (first, "final")
+            else:
+                unresolved.append(idea.id)
+    if human:
+        references = [Reference(idea, human[idea.id][0], "final") for idea in ideas if idea.id in human]
+        return references, unresolved, "human"
+    return [Reference(idea, idea.draft_verdict, "draft") for idea in ideas], unresolved, "draft"
+
+
+def load_labels(directory: Path) -> list[Reference]:
+    return label_status(directory)[0]
 
 
 def summarize(pairs: Sequence[tuple[str, str]]) -> dict[str, Any]:

@@ -2,6 +2,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from math import log, sqrt
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -10,7 +11,7 @@ from schemas import EvidenceItem, IdeaCard
 from services.agentops.src.calls import Calls
 from services.critic.src.check import keywords, normalize_text
 from services.tools.src.security import sanitize
-from services.validators.src.scoring import sanitize_evidence, search_results
+from services.validators.src.scoring import QUERY_FILLER, sanitize_evidence, search_results
 
 
 class CardSource(BaseModel):
@@ -129,13 +130,32 @@ def cluster(inventory: list[InventoryItem], now: datetime) -> list[Niche]:
     return sorted(niches, key=lambda niche: (-len(niche.members), niche.name))
 
 
-async def inventory(calls: Calls, parent: str) -> list[InventoryItem]:
+class NicheCoverage(BaseModel):
+    niches: dict[str, int]
+
+
+def matching_tags(niches: dict[str, int], query: str) -> list[str]:
+    tokens = keywords(query)
+    matched = []
+    for tag, count in niches.items():
+        if count < 3 or not re.fullmatch(r"[\w-]{1,80}", tag):
+            continue
+        terms = keywords(tag.replace("-", " "))
+        if terms - QUERY_FILLER and terms <= tokens:
+            matched.append((tag, len(terms), count))
+    return [tag for tag, _, _ in sorted(matched, key=lambda value: (-value[1], -value[2], value[0]))[:3]]
+
+
+async def inventory(calls: Calls, parent: str, tags: list[str]) -> list[InventoryItem]:
     cards: dict[str, InventoryItem] = {}
     cursor = None
     seen: set[str] = set()
-    for _ in range(3):
+    filters: tuple[str | None, ...] = tuple(tags) or (None, None, None)
+    for tag in filters:
         params: dict[str, str | int] = {"limit": 40}
-        if cursor is not None:
+        if tag is not None:
+            params["niches"] = tag
+        elif cursor is not None:
             params["after"] = cursor
         page = await calls.request("analyst", "kb", "/cards", CardPage.model_validate,
                                    parent=parent, params=params, pages=1)
@@ -148,32 +168,49 @@ async def inventory(calls: Calls, parent: str) -> list[InventoryItem]:
                                    "card_id": item.card.id})
             else:
                 cards[item.card.id] = safe
-        cursor = page.next_after
-        if cursor is None or cursor in seen:
-            break
-        seen.add(cursor)
+        if tag is None:
+            cursor = page.next_after
+            if cursor is None or cursor in seen:
+                break
+            seen.add(cursor)
     return list(cards.values())
 
 
 async def find_gaps(calls: Calls, query: str, interests: list[str], now: datetime, parent: str) -> list[Gap]:
     calls.emit("agent_started", "analyst", {"step": "niche trends"})
     step = calls.trace.record("analyst", parent=parent, inputs={"query": query, "interests": interests})
-    cards = await inventory(calls, step)
+    coverage = await calls.request("analyst", "kb", "/coverage", NicheCoverage.model_validate,
+                                   parent=step, pages=1)
+    tags = matching_tags(coverage.niches, query) if coverage is not None else []
+    cards = await inventory(calls, step, tags)
     niches = cluster(cards, now)
-    relevant = keywords(f"{query} {' '.join(interests)}")
-    ranked = sorted(niches, key=lambda niche: (
+    relevant = keywords(query) - QUERY_FILLER
+    relevant_niches = [niche for niche in niches if keywords(niche.name) & relevant]
+    ranked = sorted(relevant_niches, key=lambda niche: (
         -len(keywords(niche.name) & relevant), niche.label == "saturated", -len(niche.members), niche.name,
     ))
+    topics: list[tuple[str, str | None, float]] = []
+    for tag in tags:
+        matching = [item for item in cards if tag in item.card.niche_tags]
+        if matching:
+            _, _, growth = trend(matching, now)
+            topics.append((tag.replace("-", " "), tag, growth))
+    if not topics:
+        topics = [(niche.name, None, niche.growth) for niche in ranked[:5]]
     gaps: list[Gap] = []
-    for niche in ranked[:5]:
+    for name, topic_filter, growth in topics:
+        payload: dict[str, object] = {"query": f"{name} {query}"[:500], "k": 10}
+        if topic_filter is not None:
+            payload["niches"] = [topic_filter]
         evidence = await calls.request(
             "gap_analysis", "kb", "/search", search_results, parent=step, pages=1,
-            payload={"query": f"{niche.name} {query}"[:500], "k": 10},
+            payload=payload,
         )
         clean = sanitize_evidence(calls, step, evidence or [])
         if clean:
-            gaps.append(Gap(niche.name, tuple(clean), niche.growth))
+            gaps.append(Gap(name, tuple(clean), growth))
     calls.trace.record("analyst", parent=step, output={
+        "inventory_tags": tags,
         "niches": [niche.report() for niche in niches],
         "gaps": [{"name": gap.name, "evidence_ids": [item.evidence_id for item in gap.evidence]}
                  for gap in gaps],

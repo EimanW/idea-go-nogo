@@ -1,11 +1,8 @@
 # Verdict tuning
 
-M11 used one fixed M9 capture across all configurations. The evaluation includes 30
-ideas, 30 draft labels and 30 ideas with at least one successful M10
-response. 18 ideas received scores in all six dimensions. False GOs count cases
-expected to be NO-GO that received GO.
+Used 30 fixed, live M9 captures (30 draft labels). LABEL SOURCE: DRAFT. No human labels are filled in labelling_sheet.csv yet, so every case uses its draft label. Treat these numbers as provisional. 14 cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO. The uncalibrated full-corpus control restores each captured raw M10 score and holds the new evidence fixed.
 
-## Before
+## Previous live pipeline
 
 | Expected ↓ / predicted → | GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE |
 | --- | ---: | ---: | ---: | ---: |
@@ -16,33 +13,45 @@ expected to be NO-GO that received GO.
 
 Accuracy 30.0%. **False GOs: 0**.
 
-## After
+## Full-corpus uncalibrated control
 
 | Expected ↓ / predicted → | GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE |
 | --- | ---: | ---: | ---: | ---: |
-| GO | 0 | 5 | 0 | 3 |
-| PIVOT | 0 | 6 | 0 | 2 |
-| NO-GO | 0 | 3 | 0 | 5 |
-| INSUFFICIENT_EVIDENCE | 0 | 3 | 0 | 3 |
+| GO | 1 | 2 | 0 | 5 |
+| PIVOT | 0 | 4 | 0 | 4 |
+| NO-GO | 0 | 5 | 0 | 3 |
+| INSUFFICIENT_EVIDENCE | 0 | 2 | 0 | 4 |
 
 Accuracy 30.0%. **False GOs: 0**.
+
+## Before tuning, updated pipeline
+
+| Expected ↓ / predicted → | GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE |
+| --- | ---: | ---: | ---: | ---: |
+| GO | 1 | 2 | 0 | 5 |
+| PIVOT | 0 | 4 | 0 | 4 |
+| NO-GO | 0 | 5 | 0 | 3 |
+| INSUFFICIENT_EVIDENCE | 0 | 2 | 0 | 4 |
+
+Accuracy 30.0%. **False GOs: 0**.
+
+## After tuning
+
+| Expected ↓ / predicted → | GO | PIVOT | NO-GO | INSUFFICIENT_EVIDENCE |
+| --- | ---: | ---: | ---: | ---: |
+| GO | 1 | 1 | 1 | 5 |
+| PIVOT | 0 | 4 | 0 | 4 |
+| NO-GO | 0 | 1 | 4 | 3 |
+| INSUFFICIENT_EVIDENCE | 0 | 1 | 1 | 4 |
+
+Accuracy 43.3%. **False GOs: 0**.
 
 ## Configuration decision
 
-Tested two separate, two-point threshold changes.
+Compared 33 configurations on the same captures. The grid moves either threshold by five, the floor by half a point, and optionally transfers five weight points per profile from competition to feasibility or from feasibility to risk. Trials can change up to two knobs. Selection uses the fixed 20-case tuning split, prioritizes fewer false GOs without lowering agreement, and breaks ties by fewer changes and smaller moves. The fixed 10-case holdout confirms the single tuned choice with the same two checks.
 
-- `T_go` 70 → 72: 30.0% overall agreement, 0 false GOs.
-- `T_no` 50 → 52: 30.0% overall agreement, 0 false GOs.
+The selected trial improved the tuning split and passed both holdout checks.
 
-Neither candidate improved the tuning subset without a regression in agreement or false GOs.
-Selected `T_go=70` and `T_no=50`.
-The floor and weights use the existing versioned configuration.
+Selected GO threshold 70, NO-GO threshold 50, floor 1, and weight move none. Holdout accuracy 70.0%, holdout false GOs 0.
 
-The selected configuration produced 0 GO, 17 PIVOT,
-0 NO-GO and 13 INSUFFICIENT_EVIDENCE.
-The distribution is part of the result when interpreting the false-GO count.
-
-The fixed split has 20 tuning cases and
-10 holdout cases. Coverage and draft labels limit what this
-experiment can establish. Re-evaluate the same candidates after independent labels and
-better source coverage, then validate any change on another held-out set.
+This is a small sample. The held-out check limits tuning bias, while a separate corpus is still needed to estimate generalization.

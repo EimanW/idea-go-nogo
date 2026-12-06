@@ -82,6 +82,6 @@ jobs:
           mypy services/{orchestrator,agentops,analyst,critic,ideation,validators} jobs/evaluation scripts/orchestration
       - name: Offline state machines and behavior evaluation
         run: |
-          pytest -q services/{orchestrator,agentops,analyst,critic,ideation,validators}
+          pytest -q services/{orchestrator,agentops,analyst,critic,ideation,validators} jobs/evaluation/tests
           python -m jobs.evaluation.harness --behavior-only --output /tmp/orchestration-eval.json
           scripts/check_eval.sh eval/results/behavior.json /tmp/orchestration-eval.json
