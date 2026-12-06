@@ -54,7 +54,7 @@ jobs:
           cache-dependency-path: services/ui/package-lock.json
       - name: Install dependencies
         working-directory: services/ui
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Lint
         working-directory: services/ui
         run: npm run lint

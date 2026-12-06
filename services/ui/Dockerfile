@@ -1,7 +1,7 @@
 FROM node:22.22.3-alpine3.23@sha256:968df39aedcea65eeb078fb336ed7191baf48f972b4479711397108be0966920 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 COPY public ./public
