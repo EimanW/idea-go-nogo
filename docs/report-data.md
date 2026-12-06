@@ -1,16 +1,16 @@
 # Report data
 
-Every number the final report needs, with the file or command it came from. Anything not recorded in the repository or measured in this session is marked **MISSING**. Snapshot taken 6 December 2026 on `origin/dev` at `d047165`. Where a figure was read from a running service, the section says so, because that figure changes as the system is used.
+Every number the final report needs, with the file or command it came from. Anything not recorded in the repository or measured in this session is marked **MISSING**. Snapshot taken 6 December 2026 on `origin/dev` at `2a98ba3`, after pull requests #20 to #23 and #26 merged. Where a figure was read from a running service, the section says so, because that figure changes as the system is used.
 
 **Read these three notes first.**
 
-1. **The deployed verdict configuration now matches the tuned one, once pull request #26 merges.** Tuning selected floor 1.0 (`eval/results/captures/selected-config.yaml`). Pull request #26 sets the same value in `services/verdict/config/verdict.yaml`, and the Kubernetes ConfigMap is generated from that file. Thresholds and weights already matched. Until #26 merges, `dev` still has floor 1.5.
+1. **The deployed verdict configuration matches the tuned one.** Tuning selected floor 1.0 (`eval/results/captures/selected-config.yaml`). Pull request #26 set the same value in `services/verdict/config/verdict.yaml` and it is merged. The Kubernetes ConfigMap is generated from that file. Thresholds and weights already matched.
 2. **All 30 evaluation labels are drafts.** No `final_verdict` is filled in `eval/labelled/labelling_sheet.csv`, so every accuracy figure is against draft labels.
 3. **The M10 hosted-model comparison is MISSING.** No hosted API key was available, so there is no hosted row.
 
 ## 1. M11 verdict engine
 
-Source: `services/verdict/config/verdict.yaml` (floor as changed by pull request #26), `services/verdict/tests/test_engine.py`, `services/verdict/tests/conftest.py`. Engine and weights versions: `m11@v1`, `w1`.
+Source: `services/verdict/config/verdict.yaml` (floor 1.0 since pull request #26), `services/verdict/tests/test_engine.py`, `services/verdict/tests/conftest.py`. Engine and weights versions: `m11@v1`, `w1`.
 
 **Gate order.** Evidence, then feasibility, then risk, then duplicate. The evidence gate needs at least 3 sources on at least 2 platforms, otherwise the verdict is INSUFFICIENT_EVIDENCE.
 
@@ -21,7 +21,7 @@ Source: `services/verdict/config/verdict.yaml` (floor as changed by pull request
 | GO threshold `T_go` | 70 or more |
 | NO-GO threshold `T_no` | below 50 |
 | PIVOT | between the two |
-| Dimension floor | 1.0 after pull request #26 (1.5 on `dev` until it merges); learning is excluded from the floor |
+| Dimension floor | 1.0 (tuned value, pull request #26); learning is excluded from the floor |
 | Minimum confidence | 0.5 |
 | Sensitivity | 14 reruns; any flip makes the verdict BORDERLINE, otherwise STABLE |
 | Challenge | each accepted objection lowers the score by 0.5 and confidence by 0.1, capped at 1.0 total |
@@ -81,7 +81,7 @@ Confusion matrix after tuning:
 
 Earlier diagnosis (`eval/labelled/diagnosis.md`, before retrieval and calibration changes): M10 returned feasibility 1.0 for all 30 cases, 3 cases failed platform diversity, 10 more had an abstaining dimension, and the 17 scored verdicts ranged from 27 to 64 with median 50.
 
-Open items: final human labels are **MISSING**. Five of eight expected-GO ideas still return INSUFFICIENT_EVIDENCE because of the strict evidence gate. Pull request #21 tightens feasibility analogue matching; the saved captures do not change under it (offline recheck: 43.3%, 0 false GOs, holdout 70%).
+Open items: final human labels are **MISSING**. Five of eight expected-GO ideas still return INSUFFICIENT_EVIDENCE because of the strict evidence gate. Pull request #21 (merged) tightened feasibility analogue matching. The saved captures do not change under it, and an offline recheck gave the same result (43.3%, 0 false GOs, holdout 70%). A fresh live capture under the new rule has not been run.
 
 ## 3. M10 fine-tuned scorer
 
@@ -166,7 +166,7 @@ Mean seconds per call and call counts by agent, and fallback counts (an abstenti
 | demand | 4.605 | 86 | 8 |
 | gap_analysis | 0.158 | 15 | 0 |
 | retrieval | 0.110 | 79 | 0 |
-| drift | 0.073 | 44 | 0 |
+| drift | 0.073 | 47 | 0 |
 | trend | 0.058 | 138 | 0 |
 | critic | 0.050 | 1 | 0 |
 | verdict | 0.021 | 80 | 0 |
@@ -189,7 +189,9 @@ Behavior checks (`eval/results/behavior.json`, run in CI): tools used, evidence 
 | idea-postgres-vector | 412 MB |
 | idea-kb | 503 MB |
 | M10 scorer, before hardening | 389 MB |
-| M10 scorer, after hardening (pull request #20) | 375 MB |
+| M10 scorer, after hardening (pull request #20, merged) | 375 MB |
+
+Open pull request #27 (platform delivery) is not merged. Object counts, requests and limits below may change when it does.
 
 **Kubernetes objects** declared under `k8s/` and `platform/*/k8s/` (counted by parsing every manifest; 57 documents):
 
@@ -229,14 +231,14 @@ Behavior checks (`eval/results/behavior.json`, run in CI): tools used, evidence 
 
 ## 7. Tests per CI job
 
-Counts from running each job's test command locally on the `origin/dev` tip, 6 December 2026. CI logs were not re-read. Pytest skips are noted.
+Counts from running each job's test command locally on the `origin/dev` tip (`2a98ba3`, with this branch's own files added), 6 December 2026. CI logs were not re-read. Pytest skips are noted.
 
 | CI job | Command scope | Tests |
 | --- | --- | ---: |
 | verdict-tests | `services/verdict` | 20 |
 | gateway-tests | `services/gateway` | 31 |
 | ui-tests | `services/ui` (Vitest, 3 files) | 20 |
-| orchestration-tests | orchestrator 4, agentops 3, analyst 2, critic 7, ideation 1, validators 6, evaluation 4 | 27 |
+| orchestration-tests | orchestrator 4, agentops 3, analyst 2, critic 7, ideation 1, validators 7, evaluation 4 | 28 |
 | acquisition-tests | `services/tools`, `services/scouts` | 40 |
 | kb-tests | `services/kb`, `eval/retrieval` | 5 passed, 2 skipped (need PostgreSQL) |
 | Scorer (not a separate CI job) | `services/scorer` | 9 |
@@ -248,8 +250,8 @@ The retrieval-quality CI job runs the benchmark gate rather than unit tests. The
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Commits and lines per member | see the contribution table (pull request #24) | `docs/contribution-table.md` |
-| Scorer image scan | 57 HIGH before, 48 after, 0 CRITICAL | pull request #20, `services/scorer/README.md` |
+| Commits and lines per member | see the contribution table (pull request #24, open) | `docs/contribution-table.md` |
+| Scorer image scan | 57 HIGH before, 48 after, 0 CRITICAL; raw reports under `services/scorer/security/` | pull request #20 (merged), `services/scorer/README.md` |
 | Model weights release | `m10-v1`, SHA-256 `f4653a2497ecd5ed6e7ad32c576d0fcf45cad2e565f12e3d59874a4067d3d160` | `SHA256SUMS.txt` on the release |
 | Critic support rate | 0 of 6 (Validate smoke), 0 of 17 (Discover smoke), 1 of 25 (topic check) | smoke JSON, `docs/progress/m3.md` |
 | Known limits | draft labels, strict evidence gate, strict critic, synthetic M10 training data (OOD MAE 1.44 against 0.20) | `docs/progress/m3.md` |
