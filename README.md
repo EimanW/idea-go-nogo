@@ -5,6 +5,10 @@
 Use the [platform runbook](k8s/README.md) to start the complete starter stack with
 Compose, reproduce the kind deployment, or configure Jenkins delivery.
 
+The [Phase 4 delivery runbook](docs/phase4-platform.md) covers the integrated
+stack, model prerequisites, registry delivery and evaluation. Use the
+[screenshot checklist](docs/phase4-screenshots.md) to capture evidence for the report.
+
 ## Run the gateway and web UI locally
 
 The UI calls only the API gateway. Start the local Postgres and Redis services,

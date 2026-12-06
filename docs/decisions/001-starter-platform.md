@@ -31,3 +31,13 @@ loads them into kind, verifies readiness, and runs the same ingress smoke test
 as local validation. Rollback restores prior application revisions if compatible
 with the applied migration. Registry delivery, evaluation, workload sizing and
 multi-replica readiness remain Phase 4 decisions. See the [platform runbook](../../k8s/README.md).
+
+## Phase 4
+
+Use a test namespace with dedicated database, acquisition and trace volume claims.
+The local registry accepts SHA-tagged images after scans, and workloads pull
+digest-qualified references. Record the base commit and patch hash whenever
+delivery verifies local uncommitted changes. Keep prior delivery and rollback
+records tied to their original revisions. The orchestrator hosts the in-process
+agents and reaches the independent scorer, Verdict, Scouts and KB services over
+the cluster network. See the [Phase 4 runbook](../phase4-platform.md).
