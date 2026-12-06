@@ -13,14 +13,14 @@ ANCHOR5 = {
 who = input("Your name (Eiman/Sulaim): ").strip() or "Eiman"
 limit = int(input("How many rows this session (e.g. 30): ") or "30")
 
-with open(PATH, newline="") as f:
+with open(PATH, encoding="utf-8-sig", newline="") as f:
     rows = list(csv.DictReader(f))
 fields = list(rows[0].keys())
 if "checked_by" not in fields:
     fields.append("checked_by")
 
 def save():
-    with open(PATH, "w", newline="") as f:
+    with open(PATH, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
@@ -49,7 +49,7 @@ for i, r in enumerate(rows, 1):
     if a == "":
         r["human_score"], r["human_reason"] = r["draft_score"], r["draft_reason"]
     elif a == "a":
-        r["human_score"] = ""
+        r["human_score"] = "null"
         r["human_reason"] = input("Why abstain (no supporting evidence)?: ").strip() or "no supporting evidence, abstain"
     else:
         try:

@@ -12,6 +12,7 @@ import httpx
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True)
+    parser.add_argument("--host", help="Ingress Host header when connecting via loopback")
     parser.add_argument("--orchestrator-url")
     parser.add_argument("--discover", action="store_true")
     parser.add_argument("--min-actionable", type=int, choices=range(1, 6))
@@ -22,7 +23,8 @@ def main() -> None:
     parser.add_argument("--audience", default="Student project teams with one shared task board.")
     parser.add_argument("--deadline-seconds", type=int, default=900)
     args = parser.parse_args()
-    with httpx.Client(base_url=args.url, timeout=20, trust_env=False) as client:
+    headers = {"Host": args.host} if args.host else {}
+    with httpx.Client(base_url=args.url, headers=headers, timeout=20, trust_env=False) as client:
         token = client.post("/auth/register", json={
             "email": f"orchestration-smoke-{uuid4().hex[:12]}@example.org",
             "password": f"smoke-{uuid4().hex}",
@@ -101,7 +103,9 @@ def main() -> None:
                        "non_abstaining": len(scored), "gates": result["gate_reasons"],
                        "cited_ids": sorted({citation for score in scored for citation in score["evidence_ids"]})}
         if args.orchestrator_url:
-            trace = httpx.get(f"{args.orchestrator_url}/runs/{run_id}/trace", timeout=10).raise_for_status().json()
+            trace = httpx.get(
+                f"{args.orchestrator_url}/runs/{run_id}/trace", timeout=10, trust_env=False,
+            ).raise_for_status().json()
             summary["trace_records"] = len(trace)
             successful_tools = sorted({row["tool"] for row in trace if row["tool"] and not row["error"]})
             summary["successful_tools"] = successful_tools

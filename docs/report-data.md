@@ -108,6 +108,35 @@ Serving measurements (`eval/results/scorer-runtime.json`, `jobs/finetune/results
 | Native MLX (2 in flight, 6 samples) p50 / p95 | 4.158 s / 4.516 s |
 | Container peak memory / peak CPU (4 samples) | 2,587.6 MiB / 7.93 cores |
 
+### Phase 5 deployed scorer
+
+Both public evidence-backed requests returned HTTP 200 and passed the existing scorer validator on the approved GGUF.
+
+| Request | Rubric | Score | Confidence | Model inference | API wall time | Verified source |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Local Markdown notes | Competition | 4.5 | 0.0 | 163.901 s | 164.097 s | [Octarine](https://news.ycombinator.com/item?id=42279694), `card_1b58567766c1b8257b6836ae#c1918174795569835723` |
+| Workout rotation calendar | Demand pain | 5.0 | 0.7 | 44.127 s | 44.160 s | [Repetitive activities calendar](https://softwarerecs.stackexchange.com/questions/50573), `card_ffd9067ae0588d3dbd95c3ff#c16404253586813031673` |
+
+Both returned reasons quote their cited source. The first model-produced confidence was 0.0. The 26 native grammar checks covered attribution, invalid references, and abstention. Trivy passed with zero HIGH, CRITICAL, or detected secret findings on the deployed image `sha256:50c38496d24278cebb4a43ae4fd53c220763b79212a8bfa922805937344131ed`. The mounted, read-only GGUF matched `f4653a2497ecd5ed6e7ad32c576d0fcf45cad2e565f12e3d59874a4067d3d160`. Requests, raw output, parsed results, source mappings and the scan are in the local Phase 5 evidence bundle under `p5-m10-targeted/attempt-4/`.
+
+### Phase 5 real workflows
+
+**Validate** completed through real Ingress in 302.219 seconds. Run `0213100e-641b-49f4-9f6f-04acca124e7e` retained 32 trace records, 36 evidence items, and six successful scorer calls. All six final dimensions were numeric and cited, with confidence 0.0. The verdict was `INSUFFICIENT_EVIDENCE` and the reported gate was “Confidence too low.” The result cited [fine-grained daily planning](https://softwarerecs.stackexchange.com/questions/39145) and [the feasibility calibration source](https://softwarerecs.stackexchange.com/questions/14202).
+
+**Discover** reported `completed` in 1543.500 seconds for run `c10309a9-b5f6-447f-a87d-c922257535d2`. The retained trace has 139 records, 30 successful scorer calls and 29 numeric model responses. The gateway returned 5 ideas.
+
+| Ranked idea | Verdict | Cited gap IDs | Cited score IDs | Gates |
+| --- | --- | --- | --- | --- |
+| Students Checklist | `PIVOT` | `card_0cf014cac7f755e2809d65e0#c5450656238606115505`, `card_a14bd6a9c994a4b479515606#c14322900466207370633`, `card_c82a168ba0ab7cb0bde7d2ba#c8227904707198032305` | [`card_039c6a7b8b31c85105f75142#c0`](https://github.com/Cyb3rC3lt/OSCP-Exercise-Checklist), [`card_657702b8eeac8b3af96f3b3d#c0`](https://github.com/basilysf1709/firstyear-checklist), [`card_a3b843bf3810a1601527c27e#c6388801688217313211`](https://softwarerecs.stackexchange.com/questions/10063) | None |
+| Markdown Directory | `INSUFFICIENT_EVIDENCE` | `card_f0309de0b699795fd37b01c8#c4637762285381617334`, `card_4369601ae0f0da249972cc04#c12536160839370335638`, `card_cc3cd6b5f7ede8defacdae04#c17231002199002035572`, `card_677a79543ed020c9d670e1b9#c9432750863637507804`, `card_75b35aae50d3ebea73ddaf88#c6801945203327622493` | [`card_01b7b64ab6bd07b63cc276c1#c0`](https://github.com/bingryan/obsidian-markdown-export-plugin), [`card_56a4e5252f0a64be3873aeb0#c0`](https://news.ycombinator.com/item?id=50690451), [`card_6bf37d2b652a12959e57e4d1#c0`](https://github.com/mil/markdown-tree), [`card_b5d8261b0519748c4911b266#c0`](https://softwarerecs.stackexchange.com/questions/18832), [`card_f0309de0b699795fd37b01c8#c4637762285381617334`](https://softwarerecs.stackexchange.com/questions/95026) | Confidence too low |
+| Offline Offline Notebook | `INSUFFICIENT_EVIDENCE` | `card_eea1a8695e49cf0e190e042d#c571795719638791544`, `card_9419115d5967dc11568704b8#c2991375192294144694`, `card_63ba504f882c34bb48d2dc25#c6625360119600373194`, `card_c6177d9c9f41c7590dd3f30e#c17714113389142853328`, `card_5febba645934cd5119b78167#c12048926547599340992` | [`card_3a8bfe63488ea5bafbda5c15#c0`](https://github.com/incubated-geek-cc/offline-mapping-server), [`card_eea1a8695e49cf0e190e042d#c571795719638791544`](https://softwarerecs.stackexchange.com/questions/2981) | Confidence too low |
+| Markdown Checklist | `INSUFFICIENT_EVIDENCE` | `card_4369601ae0f0da249972cc04#c12536160839370335638`, `card_f0309de0b699795fd37b01c8#c4637762285381617334`, `card_cc3cd6b5f7ede8defacdae04#c17231002199002035572`, `card_677a79543ed020c9d670e1b9#c9432750863637507804`, `card_75b35aae50d3ebea73ddaf88#c6801945203327622493` | [`card_4369601ae0f0da249972cc04#c12536160839370335638`](https://softwarerecs.stackexchange.com/questions/94925), [`card_75b35aae50d3ebea73ddaf88#c6801945203327622493`](https://softwarerecs.stackexchange.com/questions/32311), [`card_f0309de0b699795fd37b01c8#c4637762285381617334`](https://softwarerecs.stackexchange.com/questions/95026) | Confidence too low |
+| Offline Checklist | `INSUFFICIENT_EVIDENCE` | `card_9419115d5967dc11568704b8#c2991375192294144694`, `card_eea1a8695e49cf0e190e042d#c571795719638791544`, `card_63ba504f882c34bb48d2dc25#c6625360119600373194`, `card_c6177d9c9f41c7590dd3f30e#c17714113389142853328`, `card_5febba645934cd5119b78167#c12048926547599340992` | [`card_79cda6a2a01fe252973aed41#c0`](https://news.ycombinator.com/item?id=33778229), [`card_c6177d9c9f41c7590dd3f30e#c17714113389142853328`](https://softwarerecs.stackexchange.com/questions/34931), [`card_eea1a8695e49cf0e190e042d#c571795719638791544`](https://softwarerecs.stackexchange.com/questions/2981) | Missing score for differentiation |
+
+The local Phase 5 evidence bundle under `p5-publication/` retains each available request, terminal result, event stream, citation mapping, and full trace.
+
+**30-case live evaluation.** At the observed Validate pace, a serial 30-case run would take about 9,067 seconds (151 minutes), before variability and setup. The configured Kubernetes job allows 6,300 seconds (105 minutes). The full cohort was left unrun for this candidate. Published cohort metrics above still refer to their recorded evaluation sources.
+
 ## 4. M6 retrieval and knowledge base
 
 Source: `eval/retrieval/results.md`, `docs/knowledge-base.md`, `eval/results/full-kb-coverage.json`.
