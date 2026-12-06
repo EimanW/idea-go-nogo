@@ -86,4 +86,4 @@ The bootstrap Job expects `/data/daily/records.jsonl`; create a bounded upstream
 
 Both independently reviewed hybrid benchmarks passed the frozen local gate. Licensed Recall@5/MRR was 0.9500/0.8917 on 130 cards. Full-corpus Recall@5/MRR was 0.6425/0.8292 on 2,401 cards. The [retrieval results](../eval/retrieval/results.md) contain the corpus and query pins, per-query scores and limitations.
 
-[Evaluation workflow](../eval/retrieval/README.md) · [Retrieval ADR](decisions/003-hybrid-retrieval.md)
+[Evaluation workflow](../eval/retrieval/README.md) · [Retrieval ADR](decisions/004-hybrid-retrieval.md)

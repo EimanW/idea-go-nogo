@@ -1,10 +1,18 @@
-# ADR 002 — Controlled public evidence acquisition
+# ADR 003. Controlled public evidence acquisition
 
-Status **Accepted for Phase 2 implementation and team review**
+**Date** 2026-12-06
+
+**Status** Accepted for Phase 2 implementation and team review.
 
 ## Context
 
 M4 needs both on-demand citations and a repeatable supply of public material for M6i. Provider results have different identifiers, availability, freshness, quotas and licenses. The platform restricts public egress to M5.
+
+## Options considered
+
+- **Separate M4 and M5 services.** Keeps public destinations and credentials in M5, with M4 and its collection job going through the internal search API.
+- **Scouts calling providers directly.** Rejected because the platform restricts public egress to M5.
+- **Other sources.** The chosen provider set (Hacker News Algolia, GitHub search, Software Recommendations search) covers product examples and problem statements.
 
 ## Decision
 
