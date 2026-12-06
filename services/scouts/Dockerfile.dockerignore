@@ -1,0 +1,15 @@
+**
+!services/
+!services/__init__.py
+!services/scouts/
+!services/scouts/__init__.py
+!services/scouts/src/
+!services/scouts/src/*.py
+!services/scouts/requirements.txt
+!shared/
+!shared/schemas/
+!shared/schemas/pyproject.toml
+!shared/schemas/schemas/
+!shared/schemas/schemas/*.py
+!config/
+!config/acquisition-daily.json

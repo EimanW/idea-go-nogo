@@ -1,0 +1,231 @@
+[
+  {
+    "source": "hackernews",
+    "query": "personal finance",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "task manager",
+    "mode": "ask"
+  },
+  {
+    "source": "hackernews",
+    "query": "open source dashboard",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "time tracker",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "note taking",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "calendar scheduling",
+    "mode": "ask"
+  },
+  {
+    "source": "hackernews",
+    "query": "expense tracker",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "habit tracker",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "API monitoring",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "log viewer",
+    "mode": "ask"
+  },
+  {
+    "source": "hackernews",
+    "query": "code review",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "study planner",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "data visualization",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "privacy tools",
+    "mode": "ask"
+  },
+  {
+    "source": "hackernews",
+    "query": "browser extension",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "accessibility",
+    "mode": "show"
+  },
+  {
+    "source": "hackernews",
+    "query": "documentation",
+    "mode": "show"
+  },
+  {
+    "source": "github",
+    "query": "analytics dashboard"
+  },
+  {
+    "source": "github",
+    "query": "time tracker"
+  },
+  {
+    "source": "github",
+    "query": "expense tracker"
+  },
+  {
+    "source": "github",
+    "query": "study planner"
+  },
+  {
+    "source": "github",
+    "query": "habit tracker"
+  },
+  {
+    "source": "github",
+    "query": "calendar scheduling"
+  },
+  {
+    "source": "github",
+    "query": "note taking"
+  },
+  {
+    "source": "github",
+    "query": "inventory management"
+  },
+  {
+    "source": "github",
+    "query": "API monitoring"
+  },
+  {
+    "source": "github",
+    "query": "log viewer"
+  },
+  {
+    "source": "github",
+    "query": "code review"
+  },
+  {
+    "source": "github",
+    "query": "data visualization"
+  },
+  {
+    "source": "github",
+    "query": "privacy tools"
+  },
+  {
+    "source": "github",
+    "query": "browser extension"
+  },
+  {
+    "source": "github",
+    "query": "accessibility tools"
+  },
+  {
+    "source": "github",
+    "query": "flashcards"
+  },
+  {
+    "source": "github",
+    "query": "bookmark manager"
+  },
+  {
+    "source": "github",
+    "query": "CSV editor"
+  },
+  {
+    "source": "stackexchange",
+    "query": "task management"
+  },
+  {
+    "source": "stackexchange",
+    "query": "time tracking"
+  },
+  {
+    "source": "stackexchange",
+    "query": "note taking"
+  },
+  {
+    "source": "stackexchange",
+    "query": "calendar"
+  },
+  {
+    "source": "stackexchange",
+    "query": "version control"
+  },
+  {
+    "source": "stackexchange",
+    "query": "data visualization"
+  },
+  {
+    "source": "stackexchange",
+    "query": "expense tracking"
+  },
+  {
+    "source": "stackexchange",
+    "query": "file synchronization"
+  },
+  {
+    "source": "stackexchange",
+    "query": "bookmark manager"
+  },
+  {
+    "source": "stackexchange",
+    "query": "log viewer"
+  },
+  {
+    "source": "stackexchange",
+    "query": "spreadsheet"
+  },
+  {
+    "source": "stackexchange",
+    "query": "documentation"
+  },
+  {
+    "source": "stackexchange",
+    "query": "collaboration"
+  },
+  {
+    "source": "stackexchange",
+    "query": "survey"
+  },
+  {
+    "source": "stackexchange",
+    "query": "diagram"
+  },
+  {
+    "source": "stackexchange",
+    "query": "mockup"
+  },
+  {
+    "source": "stackexchange",
+    "query": "screen recording"
+  },
+  {
+    "source": "stackexchange",
+    "query": "backup software"
+  }
+]

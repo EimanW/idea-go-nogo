@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: gateway-migrate-local
+  namespace: idea-validator
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 150
+  template:
+    metadata:
+      labels:
+        app: gateway-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: idea-gateway:local
+          imagePullPolicy: IfNotPresent
+          command: [alembic, -c, services/gateway/alembic.ini, upgrade, head]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: gateway-auth, key: DATABASE_URL}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 300m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

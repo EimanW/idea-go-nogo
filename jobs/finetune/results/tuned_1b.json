@@ -1,0 +1,70 @@
+{
+  "n": 72,
+  "scored_labels": 70,
+  "schema_valid_numeric_outputs": 69,
+  "schema_valid_only_mae": 0.13043478260869565,
+  "schema_valid_only_mae_per_dimension": {
+    "demand_pain": 0.3181818181818182,
+    "competition": 0.041666666666666664,
+    "differentiation": 0.0,
+    "feasibility": 0.0,
+    "risk": 0.4166666666666667,
+    "learning": 0.0
+  },
+  "json_valid_rate": 1.0,
+  "schema_valid_rate": 0.9861111111111112,
+  "overall_mae": 0.2,
+  "mae_per_dimension": {
+    "demand_pain": 0.3181818181818182,
+    "competition": 0.041666666666666664,
+    "differentiation": 0.0,
+    "feasibility": 0.0,
+    "risk": 0.4166666666666667,
+    "learning": 0.45454545454545453
+  },
+  "within_1_accuracy": 0.9571428571428572,
+  "real_evidence_id_share": 0.9875,
+  "real_evidence_ids": 79,
+  "cited_evidence_ids": 80,
+  "mean_latency_seconds": 0.8589437129032578,
+  "cost_per_score_usd": 0.0,
+  "abstention_accuracy": 0.0,
+  "verdict_agreement": 0.8,
+  "verdict_eligible_ideas": 10,
+  "invalid_verdicts": 1,
+  "confusion_labels": [
+    "GO",
+    "PIVOT",
+    "NO-GO"
+  ],
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      4,
+      1
+    ],
+    [
+      0,
+      0,
+      4
+    ]
+  ],
+  "config": {
+    "model": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+    "adapter": "jobs/finetune/adapters/llama1b_v1_selected",
+    "adapter_sha256": "a4173d0e46c6d23520b957a7618e16253ff352f9cef64cf334c150fc49ee89ac",
+    "test_sha256": "080dd130b1e828dddf526408f183fb6604c633d474b1838ae6b74919832e56f9",
+    "max_tokens": 220,
+    "temperature": 0,
+    "contract": "dimension-evidence-v1"
+  },
+  "hand_checked_labels": 0,
+  "labels": null,
+  "labels_sha256": null,
+  "label_status": "unreviewed synthetic drafts"
+}
