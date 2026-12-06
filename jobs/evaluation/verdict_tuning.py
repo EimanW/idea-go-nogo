@@ -1,35 +1,103 @@
-"""Compare M11 configurations against one fixed capture of M9 inputs."""
+"""Search a small M11 configuration grid with a simplicity bias and fixed holdout."""
 
 import argparse
+from dataclasses import dataclass
+from itertools import product
 import json
 from pathlib import Path
 from typing import Any
 
+import yaml
+
+from schemas import Dimension
 from services.verdict.src.config import VerdictConfig, load_config
 from services.verdict.src.engine import calculate_verdict
 
 from .harness import LABELS, ROOT, Observation, Reference, load_labels, summarize, write_json
 
 
+@dataclass(frozen=True)
+class Candidate:
+    go_delta: float
+    no_delta: float
+    floor_delta: float
+    shift: str
+
+    @property
+    def complexity(self) -> int:
+        return sum((self.go_delta != 0, self.no_delta != 0, self.floor_delta != 0, self.shift != "none"))
+
+    @property
+    def distance(self) -> float:
+        return abs(self.go_delta) / 5 + abs(self.no_delta) / 5 + abs(self.floor_delta) * 2 + (self.shift != "none")
+
+    def apply(self, config: VerdictConfig) -> VerdictConfig:
+        weights = {key: dict(row) for key, row in config.weights.items()}
+        if self.shift != "none":
+            move = Dimension.FEASIBILITY if self.shift == "toward_feasibility" else Dimension.RISK
+            origin = Dimension.COMPETITION if self.shift == "toward_feasibility" else Dimension.FEASIBILITY
+            for row in weights.values():
+                row[origin] -= 5
+                row[move] += 5
+        ts = config.thresholds
+        return VerdictConfig.model_validate({
+            **config.model_dump(), "weights": weights,
+            "weights_version": "w2" if self.shift != "none" else config.weights_version,
+            "thresholds": {**ts.model_dump(), "T_go": ts.T_go + self.go_delta,
+                           "T_no": ts.T_no + self.no_delta, "floor": ts.floor + self.floor_delta},
+        })
+
+    def details(self) -> dict[str, str | float]:
+        return {"T_go_delta": self.go_delta, "T_no_delta": self.no_delta,
+                "floor_delta": self.floor_delta, "weight_shift": self.shift}
+
+
+BASELINE = Candidate(0, 0, 0, "none")
+
+
+def grid() -> list[Candidate]:
+    # One small weight transfer per goal. At most two knobs may differ at once.
+    candidates = [Candidate(go, no, floor, shift) for go, no, floor, shift in product(
+        (-5, 0, 5), (-5, 0, 5), (-0.5, 0, 0.5),
+        ("none", "toward_feasibility", "toward_risk"),
+    )]
+    return [candidate for candidate in candidates if candidate.complexity <= 2]
+
+
 def evaluate(
     records: list[Observation], references: dict[str, Reference], config: VerdictConfig,
 ) -> dict[str, Any]:
-    rated = [
-        (references[row.idea_id], calculate_verdict(
-            row.request, config, include_what_would_make_go=False,
-        ).verdict)
-        for row in records
-    ]
-    result = summarize([(ref.expected, predicted) for ref, predicted in rated])
+    rated = [(references[row.idea_id], calculate_verdict(
+        row.request, config, include_what_would_make_go=False,
+    ).verdict) for row in records]
     return {
-        **result,
+        **summarize([(ref.expected, predicted) for ref, predicted in rated]),
         "draft_labels": sum(ref.label_source == "draft" for ref, _ in rated),
-        "splits": {
-            split: summarize([(ref.expected, predicted) for ref, predicted in rated
-                              if ref.idea.split == split])
-            for split in ("tune", "holdout")
-        },
+        "splits": {split: summarize([(ref.expected, predicted) for ref, predicted in rated
+                                      if ref.idea.split == split]) for split in ("tune", "holdout")},
     }
+
+
+def measure(report: dict[str, Any], split: str) -> tuple[int, float]:
+    subset = report["splits"][split]
+    return int(subset["false_gos"]), float(subset["agreement"])
+
+
+def choose(
+    baseline: dict[str, Any], trials: list[tuple[Candidate, dict[str, Any]]],
+) -> tuple[Candidate, Candidate]:
+    base_false_gos, base_accuracy = measure(baseline, "tune")
+    permitted = [(candidate, report) for candidate, report in trials
+                 if measure(report, "tune")[0] <= base_false_gos
+                 and measure(report, "tune")[1] >= base_accuracy]
+    best, result = min(permitted, key=lambda trial: (
+        measure(trial[1], "tune")[0], -measure(trial[1], "tune")[1],
+        trial[0].complexity, trial[0].distance,
+    ))
+    holdout_false, holdout_accuracy = measure(result, "holdout")
+    base_holdout_false, base_holdout_accuracy = measure(baseline, "holdout")
+    passed = holdout_false <= base_holdout_false and holdout_accuracy >= base_holdout_accuracy
+    return best, best if passed else BASELINE
 
 
 def matrix_table(report: dict[str, Any]) -> str:
@@ -45,13 +113,17 @@ def matrix_table(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def report_section(title: str, result: dict[str, Any]) -> str:
+    return f"## {title}\n\n{matrix_table(result)}\n\nAccuracy {result['agreement']:.1%}. **False GOs: {result['false_gos']}**.\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("observations", type=Path)
     parser.add_argument("--labels", type=Path, default=ROOT / "eval/labelled")
     parser.add_argument("--baseline-config", type=Path)
-    parser.add_argument("--candidate-t-go", type=float, default=72)
-    parser.add_argument("--candidate-t-no", type=float, default=52)
+    parser.add_argument("--previous-report", type=Path)
+    parser.add_argument("--selected-config", type=Path)
     parser.add_argument("--result", type=Path, default=ROOT / "eval/results/tuning.json")
     parser.add_argument("--report", type=Path, default=ROOT / "eval/labelled/tuning_results.md")
     args = parser.parse_args()
@@ -60,92 +132,54 @@ def main() -> int:
     if len(records) != len(references) or {row.idea_id for row in records} != references.keys():
         parser.error("observations must contain exactly one row for every labelled idea")
     baseline = load_config(args.baseline_config)
-    before = evaluate(records, references, baseline)
-    trials = []
-    for name, threshold in (("T_go", args.candidate_t_go), ("T_no", args.candidate_t_no)):
-        config = VerdictConfig.model_validate({
-            **baseline.model_dump(),
-            "thresholds": {**baseline.thresholds.model_dump(), name: threshold},
-        })
-        trials.append((name, threshold, config, evaluate(records, references, config)))
-
-    def quality(report: dict[str, Any], split: str) -> tuple[int, float]:
-        subset = report["splits"][split]
-        return -int(subset["false_gos"]), float(subset["agreement"])
-
-    def no_regression(report: dict[str, Any], split: str) -> bool:
-        candidate_quality = quality(report, split)
-        original_quality = quality(before, split)
-        return all(new >= old for new, old in zip(candidate_quality, original_quality, strict=True))
-
-    # Pick using the tuning split only, then confirm the single candidate on the holdout.
-    eligible = [trial for trial in trials if no_regression(trial[3], "tune")
-                and quality(trial[3], "tune") > quality(before, "tune")]
-    best = max(eligible, key=lambda trial: quality(trial[3], "tune"), default=None)
-    accepted = best if best is not None and no_regression(best[3], "holdout") else None
-    selected = accepted[2] if accepted else baseline
-    after = accepted[3] if accepted else before
-    descriptions = "\n".join(
-        f"- `{name}` {getattr(baseline.thresholds, name):g} → {threshold:g}: "
-        f"{trial['agreement']:.1%} overall agreement, {trial['false_gos']} false GOs."
-        for name, threshold, _, trial in trials
-    )
+    trials = [(candidate, evaluate(records, references, candidate.apply(baseline))) for candidate in grid()]
+    reports = dict(trials)
+    before = reports[BASELINE]
+    proposed, selected = choose(before, trials)
+    after = reports[selected]
+    config = selected.apply(baseline)
+    previous = json.loads(args.previous_report.read_text()) if args.previous_report else None
     write_json(args.result, {
-        "before": before, "after": after,
-        "candidates": {name: {"threshold": threshold, "report": trial}
-                       for name, threshold, _, trial in trials},
-        "initial_thresholds": baseline.thresholds.model_dump(mode="json"),
-        "selected_thresholds": selected.thresholds.model_dump(mode="json"),
-        "candidate_selected": accepted[0] if accepted else None,
+        "previous_pipeline": previous,
+        "before": before, "after": after, "tune_candidate": proposed.details(),
+        "selected": selected.details(),
+        "selected_config": config.model_dump(mode="json"),
+        "candidates": [{**candidate.details(), "tune": measure(row, "tune"),
+                        "complexity": candidate.complexity} for candidate, row in trials],
     })
-    if accepted:
-        reason = f"The {accepted[0]} candidate improved tuning results and passed the holdout checks."
-    elif best:
-        reason = "The candidate selected on the tuning subset did not pass the holdout checks."
-    else:
-        reason = "Neither candidate improved the tuning subset without a regression in agreement or false GOs."
-    scored = sum("scorer" in row.tools_succeeded for row in records)
-    fully_scored = sum(len(row.verdict.scores) == 6 and
-                       all(score.score is not None for score in row.verdict.scores) for row in records)
-    assignment = {label: sum(after["confusion_matrix"][actual][label] for actual in LABELS) for label in LABELS}
-    args.report.write_text(f"""# Verdict tuning
-
-M11 used one fixed M9 capture across all configurations. The evaluation includes {len(records)}
-ideas, {before['draft_labels']} draft labels and {scored} ideas with at least one successful M10
-response. {fully_scored} ideas received scores in all six dimensions. False GOs count cases
-expected to be NO-GO that received GO.
-
-## Before
-
-{matrix_table(before)}
-
-Accuracy {before['agreement']:.1%}. **False GOs: {before['false_gos']}**.
-
-## After
-
-{matrix_table(after)}
-
-Accuracy {after['agreement']:.1%}. **False GOs: {after['false_gos']}**.
-
-## Configuration decision
-
-Tested two separate, two-point threshold changes.
-
-{descriptions}
-
-{reason}
-Selected `T_go={selected.thresholds.T_go:g}` and `T_no={selected.thresholds.T_no:g}`.
-The floor and weights use the existing versioned configuration.
-
-The selected configuration produced {assignment['GO']} GO, {assignment['PIVOT']} PIVOT,
-{assignment['NO-GO']} NO-GO and {assignment['INSUFFICIENT_EVIDENCE']} INSUFFICIENT_EVIDENCE.
-The distribution is part of the result when interpreting the false-GO count.
-
-The fixed split has {before['splits']['tune']['cases']} tuning cases and
-{before['splits']['holdout']['cases']} holdout cases. Coverage and draft labels limit what this
-experiment can establish. Re-evaluate the same candidates after independent labels and
-better source coverage, then validate any change on another held-out set.
-""")
+    if args.selected_config:
+        args.selected_config.write_text(yaml.safe_dump(config.model_dump(mode="json"), sort_keys=False))
+    sections = [
+        report_section("Previous live pipeline", previous),
+    ] if previous else []
+    sections.extend([report_section("Before tuning, updated pipeline", before),
+                     report_section("After tuning", after)])
+    fully_scored = sum(all(score.score is not None for score in row.request.scores) for row in records)
+    decision = (
+        "The selected trial improved the tuning split and passed both holdout checks."
+        if selected != BASELINE else
+        "The starting configuration was retained after ranking the tuning trials and checking the holdout."
+    )
+    args.report.write_text(
+        "# Verdict tuning\n\n"
+        f"Used {len(records)} fixed, live M9 captures ({before['draft_labels']} draft labels). "
+        f"{fully_scored} cases had six dimension scores. False GOs count labelled NO-GO cases predicted GO.\n\n"
+        + "\n".join(sections)
+        + "\n## Configuration decision\n\n"
+        f"Compared {len(trials)} configurations on the same captures. "
+        "The grid moves either threshold by five, the floor by half a point, and optionally transfers "
+        "five weight points per profile from competition to feasibility or from feasibility to risk. "
+        "Trials can change up to two knobs. Selection uses the fixed 20-case tuning split, prioritizes "
+        "fewer false GOs without lowering agreement, and breaks ties by fewer changes and smaller moves. "
+        "The fixed 10-case holdout confirms the single tuned choice with the same two checks.\n\n"
+        f"{decision}\n\n"
+        f"Selected GO threshold {config.thresholds.T_go:g}, NO-GO threshold {config.thresholds.T_no:g}, "
+        f"floor {config.thresholds.floor:g}, and weight move {selected.shift}. "
+        f"Holdout accuracy {after['splits']['holdout']['agreement']:.1%}, "
+        f"holdout false GOs {after['splits']['holdout']['false_gos']}.\n\n"
+        "These draft-labelled cases are a small sample. The held-out check limits tuning bias, "
+        "while independent final labels and a separate corpus are still needed to estimate generalization.\n"
+    )
     return 0
 
 
