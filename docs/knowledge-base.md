@@ -54,7 +54,7 @@ English FTS and cosine retrieval each contribute up to 120 candidates. With date
 
 Sources match any supplied platform. Niches match any supplied normalized tag at card level. Filters combine with AND across fields. The date range applies to the corresponding provider row and excludes unknown publication dates if specified. On the inventory endpoint a matching card still includes its other corroborating references. M7 can use the per-source dates for monthly counts without deriving trends from the primary card date alone. The default freshness window is 30 days from source fetch; set `KB_STALE_AFTER_DAYS` to adjust it.
 
-M3 can call `services.kb.src.client.search(query, k=5)` synchronously or await `search_async(query, k=5)`. The thin client validates shared evidence and propagates HTTP and availability errors for the orchestrator to handle. Configure `KB_URL=http://kb:8000`; package the client and shared schemas or call the HTTP endpoints directly. M3 and M7 were placeholders on the fetched dev tip. No teammate business logic is edited here.
+M3 can call `services.kb.src.client.search(query, k=5)` synchronously or await `search_async(query, k=5)`. The thin client validates shared evidence and propagates HTTP and availability errors for the orchestrator to handle. Configure `KB_URL=http://kb:8000`; package the client and shared schemas or call the HTTP endpoints directly. M3 and M7 were placeholders on the fetched dev tip. No business logic owned by the other account is edited here.
 
 ## Workloads
 

@@ -5,8 +5,8 @@ A multi-agent system that helps a student pick a project. Two flows:
 - Discover: student profile in, ranked ideas with verdicts out.
 - Validate: one idea + profile in, a verdict card out (GO / PIVOT / NO-GO / INSUFFICIENT_EVIDENCE) with evidence, stability and "what would make it GO".
 
-Team of 2. My modules: M1 Web UI + API Gateway, M2 Profile/Session/Cache, M7 Niche and Trend Analyst, M11 Verdict Engine, M12 Critic and Guardrails.
-My partner owns M3 Orchestrator, M4 Scouts, M5 Tool Layer, M6 Knowledge Base, M8 Idea Generator, M9 Validators, M10 Scoring Model, M13 AgenticOps, M14 Platform.
+Solo project (one developer, Eiman Wasim), split across two GitHub accounts to practise a two-person Git workflow (branch protection, PR review and approval). Primary account's modules: M1 Web UI + API Gateway, M2 Profile/Session/Cache, M7 Niche and Trend Analyst, M11 Verdict Engine, M12 Critic and Guardrails.
+The second account's modules: M3 Orchestrator, M4 Scouts, M5 Tool Layer, M6 Knowledge Base, M8 Idea Generator, M9 Validators, M10 Scoring Model, M13 AgenticOps, M14 Platform. Pull requests from the second account were approved by M Huzaima, a friend outside the team, not a project teammate.
 
 ## Stack and rules
 
