@@ -1,0 +1,6 @@
+# Local-only override for an M10 adapter running on the Docker Desktop host.
+services:
+  orchestrator:
+    networks: [default, local-access]
+    environment:
+      SCORER_URL: ${SCORER_URL:-http://host.docker.internal:18011}

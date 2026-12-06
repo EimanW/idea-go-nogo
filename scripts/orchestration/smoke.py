@@ -14,6 +14,11 @@ def main() -> None:
     parser.add_argument("--url", required=True)
     parser.add_argument("--orchestrator-url")
     parser.add_argument("--discover", action="store_true")
+    parser.add_argument("--require-actionable", action="store_true")
+    parser.add_argument("--title", default="Project management")
+    parser.add_argument("--idea", default="A kanban board for project management with task tracking and weekly reports.")
+    parser.add_argument("--audience", default="Student project teams with one shared task board.")
+    parser.add_argument("--deadline-seconds", type=int, default=900)
     args = parser.parse_args()
     with httpx.Client(base_url=args.url, timeout=20, trust_env=False) as client:
         token = client.post("/auth/register", json={
@@ -32,17 +37,17 @@ def main() -> None:
         })
         assert rejected.status_code == 422, rejected.text
         if args.discover:
-            response = client.post("/discover", json={"query": "project management tools"})
+            response = client.post("/discover", json={"query": args.title})
         else:
             response = client.post("/validate", json={
-                "title": "Project management",
-                "idea_text": "A kanban board for project management with task tracking and weekly reports.",
+                "title": args.title,
+                "idea_text": args.idea,
             })
         run_id = response.raise_for_status().json()["run_id"]
 
         def read_events() -> list[str]:
             events = []
-            with client.stream("GET", f"/runs/{run_id}/events", timeout=300) as stream:
+            with client.stream("GET", f"/runs/{run_id}/events", timeout=args.deadline_seconds) as stream:
                 stream.raise_for_status()
                 for line in stream.iter_lines():
                     if line.startswith("data:"):
@@ -52,14 +57,14 @@ def main() -> None:
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             pending_events = pool.submit(read_events)
-            deadline = monotonic() + 300
+            deadline = monotonic() + args.deadline_seconds
             answered = approved = False
             while monotonic() < deadline:
                 run = client.get(f"/runs/{run_id}").raise_for_status().json()
                 status = run["status"]
                 if status == "awaiting_answer" and not answered:
                     client.post(f"/runs/{run_id}/answer", json={
-                        "question_id": "audience", "answer": "Student project teams with one shared task board.",
+                        "question_id": "audience", "answer": args.audience,
                     }).raise_for_status()
                     answered = True
                 if status == "awaiting_approval" and not approved:
@@ -82,8 +87,11 @@ def main() -> None:
             assert len(result["scores"]) == 6 and result["versions"]["prompts"]
             ideas = client.get("/ideas").raise_for_status().json()
             assert any(idea["id"] == result["idea_id"] for idea in ideas)
-            summary = {"verdict": result["verdict"], "evidence": len(result["evidence"]),
-                       "non_abstaining": sum(score["score"] is not None for score in result["scores"])}
+            evidence_ids = {item["evidence_id"] for item in result["evidence"]}
+            scored = [score for score in result["scores"] if score["score"] is not None]
+            assert all(score["evidence_ids"] and set(score["evidence_ids"]) <= evidence_ids for score in scored)
+            summary = {"verdict": result["verdict"], "evidence": len(evidence_ids),
+                       "non_abstaining": len(scored), "gates": result["gate_reasons"]}
         if args.orchestrator_url:
             trace = httpx.get(f"{args.orchestrator_url}/runs/{run_id}/trace", timeout=10).raise_for_status().json()
             summary["trace_records"] = len(trace)
@@ -92,6 +100,9 @@ def main() -> None:
             summary["errors"] = sorted({f'{row["tool"]}: {row["error"]}' for row in trace if row["error"]})
             assert any("claim_checks" in row["output"] for row in trace), trace
         print(json.dumps({"run_id": run_id, "events": events, **summary}, indent=2), flush=True)
+        if args.require_actionable:
+            assert summary.get("verdict") in {"GO", "PIVOT"}, "Expected a cited GO or PIVOT before evaluation"
+
 
 
 if __name__ == "__main__":

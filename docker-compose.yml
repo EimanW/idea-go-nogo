@@ -113,6 +113,8 @@ services:
       SCOUTS_URL: ${SCOUTS_URL:-http://scouts:8000}
       KB_URL: ${KB_URL:-http://kb:8000}
       SCORER_URL: ${SCORER_URL:-http://scorer:8000}
+      SCORER_CONCURRENCY: ${SCORER_CONCURRENCY:-2}
+      SCORER_TIMEOUT_SECONDS: ${SCORER_TIMEOUT_SECONDS:-}
       VERDICT_URL: http://verdict:8000
     volumes:
       - orchestration_traces:/app/traces

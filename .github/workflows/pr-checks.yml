@@ -64,3 +64,24 @@ jobs:
       - name: Build
         working-directory: services/ui
         run: npm run build
+
+
+  orchestration-tests:
+    name: orchestration-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt -r services/orchestrator/requirements.txt -e shared/schemas
+      - name: Ruff and strict typing
+        run: |
+          ruff check services/{orchestrator,agentops,analyst,critic,ideation,validators} jobs/evaluation scripts/orchestration
+          mypy services/{orchestrator,agentops,analyst,critic,ideation,validators} jobs/evaluation scripts/orchestration
+      - name: Offline state machines and behavior evaluation
+        run: |
+          pytest -q services/{orchestrator,agentops,analyst,critic,ideation,validators}
+          python -m jobs.evaluation.harness --behavior-only --output /tmp/orchestration-eval.json
+          scripts/check_eval.sh eval/results/behavior.json /tmp/orchestration-eval.json
