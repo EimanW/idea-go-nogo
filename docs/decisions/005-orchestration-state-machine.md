@@ -11,7 +11,7 @@ Validate and Discover are long, multi-step runs with an audience question, an op
 ## Options considered
 
 - **Several orchestrator processes.** Would need shared task state. Instead one orchestrator process owns active tasks and completed runs are recovered from durable traces.
-- **Implicit control flow inside the agents.** Rejected in favour of explicit states, so interruption and terminal outcomes are reportable.
+- **Implicit control flow inside the agents.** Not chosen. Explicit states make interruption and the terminal outcomes (completed, declined, error) reportable.
 
 ## Decision
 

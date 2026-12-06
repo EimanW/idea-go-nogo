@@ -21,4 +21,4 @@ The critic checks lexical overlap, negation, and explicit numbers. It can check 
 
 ## Consequences
 
-Lexical overlap is strict and rejects paraphrase: on the 30-case evaluation the critic supported only 1 of 25 checked claims. Semantic support still requires review. Because the critic only feeds M11's existing objection mechanism, it cannot change the verdict rules.
+Lexical overlap is strict and rejects paraphrase: in the 6 December Discover topic check the critic supported only 1 of 25 checked claims. Semantic support still requires review. Because the critic only feeds M11's existing objection mechanism, it cannot change the verdict rules.
