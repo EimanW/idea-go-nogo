@@ -1,0 +1,148 @@
+{
+  "status": "provisional",
+  "corpus_sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
+  "queries": [
+    {
+      "id": "ai-01",
+      "query": "How could student teams combine sprint boards and a timeline for dependencies?",
+      "relevant": [
+        "card_825bbeaeda4fdc4272027efd"
+      ]
+    },
+    {
+      "id": "ai-02",
+      "query": "Can a browser extension associate outgoing requests with the tab that initiated them?",
+      "relevant": [
+        "card_4c272e7623620e702240464a"
+      ]
+    },
+    {
+      "id": "ai-03",
+      "query": "What tools use note links to make a local research knowledge graph?",
+      "relevant": [
+        "card_f0309de0b699795fd37b01c8",
+        "card_66666fe792428205d5fa9743"
+      ]
+    },
+    {
+      "id": "ai-04",
+      "query": "I want my lecture notes to feed flashcards without retyping them",
+      "relevant": [
+        "card_fbcd76b0ae219f985da113d2"
+      ]
+    },
+    {
+      "id": "ai-05",
+      "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
+      "relevant": [
+        "card_9e2e41bc732c4a3830170bef"
+      ]
+    },
+    {
+      "id": "ai-06",
+      "query": "Find a low-maintenance reporting dashboard that accepts JSON payloads",
+      "relevant": [
+        "card_b8829b41b8772266e6a5d6d8"
+      ]
+    },
+    {
+      "id": "ai-07",
+      "query": "Could a team build an automatic browser stopwatch that tracks time per website?",
+      "relevant": [
+        "card_6567c2cb65d2ec970560cfeb"
+      ]
+    },
+    {
+      "id": "ai-08",
+      "query": "What software handles shift allocation for field technicians?",
+      "relevant": [
+        "card_fd55573a850128fa82582a65"
+      ]
+    },
+    {
+      "id": "ai-09",
+      "query": "Are there open-source issue trackers that could replace Jira on a student server?",
+      "relevant": [
+        "card_248cba42f375e451c88f4743"
+      ]
+    },
+    {
+      "id": "ai-10",
+      "query": "How can a developer generate a manual API testing screen from source code?",
+      "relevant": [
+        "card_cebdf4f605f2c2db6fbcd3c7"
+      ]
+    },
+    {
+      "id": "ai-11",
+      "query": "My lab wants to plot a data stream as it arrives",
+      "relevant": [
+        "card_02d93fe94cef3104607d8d26"
+      ]
+    },
+    {
+      "id": "ai-12",
+      "query": "I want a campus planner that decides what to do based on the minutes I have free",
+      "relevant": [
+        "card_15dd04f559313e4679575bbb"
+      ]
+    },
+    {
+      "id": "ai-13",
+      "query": "Find collaborative process documentation with an exportable output",
+      "relevant": [
+        "card_f0501cac2c4bd5b0e3a236fe"
+      ]
+    },
+    {
+      "id": "ai-14",
+      "query": "What can a student use to track shifts and hours with payroll on a phone?",
+      "relevant": [
+        "card_a0c94ab722009262ecf8d7df"
+      ]
+    },
+    {
+      "id": "ai-15",
+      "query": "Is there a small business desktop utility for recording how much time each task takes?",
+      "relevant": [
+        "card_622d89a415f0232fb99209db",
+        "card_43098f4567a0ff455b1fc49e"
+      ]
+    },
+    {
+      "id": "ai-16",
+      "query": "What design ideas let a team associate notes with locations on a map?",
+      "relevant": [
+        "card_5b6ce373d14317f93b6b0209"
+      ]
+    },
+    {
+      "id": "ai-17",
+      "query": "Tools to visualize activity and access audit logs for a source code repository",
+      "relevant": [
+        "card_aa8ee94a9231b5c4654ae04d"
+      ]
+    },
+    {
+      "id": "ai-18",
+      "query": "Can I track expenses and income locally on an Android device?",
+      "relevant": [
+        "card_1ca7ccaef61a1edcce5fcddb"
+      ]
+    },
+    {
+      "id": "ai-19",
+      "query": "Find an alternative to Google Calendar embedding that a club can put on its own website",
+      "relevant": [
+        "card_07167a83385b98e2ca0cf5a6"
+      ]
+    },
+    {
+      "id": "ai-20",
+      "query": "I want to annotate research PDFs and keep revision history in Git",
+      "relevant": [
+        "card_4be63c29682fd4cb9f4cdbf1"
+      ]
+    }
+  ]
+}
