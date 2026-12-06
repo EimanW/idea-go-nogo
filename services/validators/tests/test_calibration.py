@@ -32,6 +32,26 @@ def test_calibration_corrects_cited_collapse_with_capacity_and_reference() -> No
     assert calibrate_feasibility(raw, no_analogy) == raw
 
 
+def test_single_generic_title_word_gives_no_boost() -> None:
+    raw = DimensionScore(
+        dimension=Dimension.FEASIBILITY, score=1, confidence=0.7, evidence_ids=["card_example#c1"],
+        rubric_version="feasibility@v1", model="fixture",
+    )
+    unrelated = evidence().model_copy(update={"quote": "An open-source calendar library for game servers."})
+    # One shared term ("calendar") from a one-word title, nothing in the description.
+    one_word = estimate_feasibility("Calendar", "Plan lectures", 100, [unrelated])
+    assert one_word.reference is None
+    assert calibrate_feasibility(raw, one_word) == raw
+    # Two shared terms, but both from the description and none from the title: no boost.
+    desc_only = estimate_feasibility("Planner", "Library calendar", 100,
+                                     [unrelated.model_copy(update={"quote": "open-source library calendar"})])
+    assert desc_only.reference is None
+    # One title term plus one description term is a real analogue.
+    both = estimate_feasibility("Calendar", "Library rooms", 100,
+                                [unrelated.model_copy(update={"quote": "open-source library calendar"})])
+    assert both.reference is not None
+
+
 def test_retrieval_query_and_card_merge() -> None:
     query, anchors = retrieval_query("Library calendar", "Student team builds a local timetable", "room scheduling")
     assert {"library", "calendar", "room", "scheduling"} <= anchors
