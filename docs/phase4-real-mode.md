@@ -36,7 +36,7 @@ python scripts/platform/phase4-m10.py install
 python scripts/platform/phase4-m10.py smoke
 ```
 
-The scoped image receipt is `phase4-evidence/scorer-images.json`. Installation verifies the file locally and again on the mounted PVC. It then deploys by digest with a non-root user, a read-only filesystem and model mount, dropped capabilities, and a writable `/tmp` only. Kubernetes sets `MODEL_BACKEND=gguf`, `MODEL_PATH=/models/m10-rubric.gguf`, `MODEL_CHAT_FORMAT=llama-3` and `MODEL_THREADS=4`. The scorer uses a 2,048-token CPU context with zero GPU layers. Configure eight threads separately if repeating the original eight-thread experiment. The scorer serializes generation internally. M3 uses a 308-second model timeout with a bounded request queue.
+The scoped image receipt is `phase4-evidence/scorer-images.json`. Installation verifies the file locally and again on the mounted PVC. It then deploys by digest with a non-root user, a read-only filesystem and model mount, dropped capabilities, and a writable `/tmp` only. Kubernetes sets `MODEL_BACKEND=gguf`, `MODEL_PATH=/models/m10-rubric.gguf`, `MODEL_CHAT_FORMAT=chat_template.default` and `MODEL_THREADS=4`. The scorer uses a 2,048-token CPU context with zero GPU layers. Configure eight threads separately if repeating the original eight-thread experiment. The scorer serializes generation internally. M3 uses a 308-second model timeout with a bounded request queue.
 
 The smoke runs inside the orchestrator pod and uses only internal routes. It requires HTTP 200 from `/health` and `/ready`, fetches real KB citations, and submits `POST /score` for `risk@v1`. It checks the model and rubric identifiers, half-step score schema, citation membership and abstention shape. Record a genuine non-abstaining response with cited support before treating it as usable scoring for full system acceptance. A valid structured abstention still belongs in the evidence.
 
@@ -67,6 +67,16 @@ In a second terminal, run the genuine Gateway flows one at a time and keep the o
 ```powershell
 python scripts/orchestration/smoke.py --url http://final.phase4.localhost:8081/api --orchestrator-url http://127.0.0.1:18093 --require-kb --require-actionable
 python scripts/orchestration/smoke.py --url http://final.phase4.localhost:8081/api --orchestrator-url http://127.0.0.1:18093 --require-kb --discover
+```
+
+If the Windows Python resolver cannot resolve the Ingress hostname, pass the loopback URL and the same Ingress host explicitly.
+
+```powershell
+$api = 'http://127.0.0.1:8081/api'
+$hostHeader = 'final.phase4.localhost'
+$orchestrator = 'http://127.0.0.1:18093'
+python scripts/orchestration/smoke.py --url $api --host $hostHeader --orchestrator-url $orchestrator --require-kb --require-actionable
+python scripts/orchestration/smoke.py --url $api --host $hostHeader --orchestrator-url $orchestrator --require-kb --discover
 ```
 
 Existing smoke checks cover input rejection, real approval, SSE completion, citations and actual tool traces. Read scorer usage in both traces and preserve any abstention or failed gate. Normal fake-mode delivery now stops before changing a Gateway configured for real mode. An explicit restoration of the fake demo sets the ConfigMap value to `true` and restarts Gateway.
