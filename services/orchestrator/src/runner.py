@@ -10,11 +10,15 @@ from typing import Literal
 import httpx
 
 from schemas import DimensionScore, EvidenceItem, StudentProfile, Verdict
+from services.analyst.src.trends import Gap, find_gaps
+from services.ideation.src.debate import debate
 from services.agentops.src.budget import Allowance, Budget, BudgetExceeded, RunLimits
 from services.agentops.src.calls import Calls
 from services.agentops.src.trace import Tracer, TraceStore
 from services.critic.src.check import CheckRequest, Claim, InputRejected, check_claims, clean_input
-from services.validators.src.scoring import acquire, score_dimensions, source_features
+from services.validators.src.scoring import (
+    acquire, sanitize_evidence, score_dimensions, scout_results, source_features,
+)
 from services.verdict.src.models import AcceptedObjection, VerdictRequest
 
 from .judgment import check_verdict, issue_verdict, request_for
@@ -173,7 +177,43 @@ class Supervisor:
     async def discover(
         self, run: Run, payload: DiscoverStart, profile: StudentProfile, now: datetime,
     ) -> dict[str, object]:
-        return {"ideas": [], "reason": "Discovery inventory is unavailable."}
+        assert run.root is not None
+        calls = self.calls(run)
+        gaps = await find_gaps(calls, payload.query, profile.interests, now, run.root)
+        if not gaps:
+            evidence = await calls.request(
+                "scout", "scouts", "/scout", scout_results, parent=run.root, pages=6,
+                payload={"idea_title": payload.query[:180], "description": " ".join(profile.interests)},
+            )
+            clean = sanitize_evidence(calls, run.root, evidence or [])
+            if clean:
+                focus = " ".join(payload.query.split()[:4])
+                # Distinct lead sources produce candidate first releases while retaining corroboration.
+                gaps = [Gap(focus, (item, *(other for other in clean if other != item))) for item in clean[:5]]
+                run.trace.record("analyst", parent=run.root, output={
+                    "fallback": True, "source": "scouts", "gap_count": len(gaps),
+                })
+        proposals = await debate(calls, gaps, profile, now, run.root)
+        ideas = []
+        for proposal in proposals:
+            card = proposal.card
+            verdict = await self.evaluate(
+                run, card.id, 1, card.name, card.text, profile,
+                payload.profile_version, list(proposal.citations), proposal.gap.trend_growth,
+            )
+            ideas.append({
+                **card.model_dump(mode="json"), "title": card.name, "reason": card.problem,
+                "gap_evidence_ids": [item.evidence_id for item in proposal.citations],
+                "verdict": verdict.model_dump(mode="json"),
+            })
+        ranks = {"GO": 3, "PIVOT": 2, "NO-GO": 1, "INSUFFICIENT_EVIDENCE": 0}
+        ideas.sort(key=lambda idea: (
+            -ranks.get(idea["verdict"]["verdict"], 0), -(idea["verdict"]["score"] or 0), idea["id"],
+        ))
+        result: dict[str, object] = {"ideas": ideas}
+        if len(ideas) < 3:
+            result["reason"] = "Too few distinct ideas had usable evidence."
+        return result
 
     def save_case(self, trace: Tracer, parent: str, request: VerdictRequest, verdict: Verdict) -> None:
         trace.record("verdict", parent=parent, output={

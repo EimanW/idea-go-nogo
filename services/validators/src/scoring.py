@@ -131,13 +131,14 @@ async def score_dimensions(
         dimension_features = {k: features[k] for k in FEATURES[dimension] if k in features}
         result = None
         if cards:
+            context = ", ".join(f"{name}={value:g}" for name, value in dimension_features.items())
             result = await calls.request(
                 agent, "scorer", "/score",
                 lambda body: validate_score(body, dimension, available, dimension_features),
                 parent=step, model=True, payload={
                     "rubric": f"{dimension}@v1", "dimension": dimension.value,
-                    "idea": {"title": title[:180], "description": description[:700],
-                             "computed_features": dimension_features},
+                    "idea": {"title": title[:180],
+                             "description": f"{description[:600]}\nComputed signals: {context}."},
                     "profile": model_profile, "evidence": cards,
                 },
             )

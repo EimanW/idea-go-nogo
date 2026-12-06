@@ -102,3 +102,30 @@ def test_validate_states_decline_and_selective_cache(tmp_path: Path) -> None:
                 assert not any(row.kind == "tool_call" and row.tool == "scouts" for row in records)
 
     asyncio.run(check())
+
+
+def test_discover_with_scout_fallback_returns_cited_ranked_ideas(tmp_path: Path) -> None:
+    from services.orchestrator.src.models import DiscoverStart
+
+    async def check() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(stub_response)) as client:
+            engine = Supervisor(
+                client, {k: f"http://{k}" for k in ("scouts", "scorer", "verdict")},
+                RunLimits.load(Path("config/orchestration.json")), TraceStore(tmp_path),
+                {"prompts": "v1", "rubrics": "v1"},
+            )
+            run = engine.start(DiscoverStart(run_id="discover", user_id="student",
+                                            query="Study room", profile=idea("unused").profile))
+            await wait_for(run, "awaiting_approval")
+            run.submit_approval(True)
+            assert run.task
+            await run.task
+            assert run.status == "completed", run.snapshot()
+            assert run.result is not None
+            items = run.result["ideas"]
+            assert isinstance(items, list) and 3 <= len(items) <= 5
+            for item in items:
+                assert item["gap_evidence_ids"]
+                assert item["verdict"]["run_id"] == "discover"
+
+    asyncio.run(check())

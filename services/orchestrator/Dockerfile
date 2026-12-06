@@ -11,6 +11,8 @@ COPY --from=builder /install /usr/local
 COPY shared/schemas/schemas/ ./schemas/
 COPY services/__init__.py ./services/
 COPY services/orchestrator/src/ ./services/orchestrator/src/
+COPY services/analyst/src/ ./services/analyst/src/
+COPY services/ideation/src/ ./services/ideation/src/
 COPY services/agentops/src/ ./services/agentops/src/
 COPY services/critic/src/ ./services/critic/src/
 COPY services/validators/src/ ./services/validators/src/
