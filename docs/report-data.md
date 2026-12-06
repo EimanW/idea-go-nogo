@@ -1,6 +1,6 @@
 # Report data
 
-Every number the final report needs, with the file or command it came from. Anything not recorded in the repository or measured in this session is marked **MISSING**. Snapshot taken 6 December 2026 on `origin/dev` at `2a98ba3`, after pull requests #20 to #23 and #26 merged. Where a figure was read from a running service, the section says so, because that figure changes as the system is used.
+Every number the final report needs, with the file or command it came from. Anything not recorded in the repository or measured in this session is marked **MISSING**. Snapshot taken 6 December 2026 on `origin/dev` at `6c6d26b`, after pull requests #20 to #23, #26 and #27 merged. Where a figure was read from a running service, the section says so, because that figure changes as the system is used.
 
 **Read these three notes first.**
 
@@ -129,11 +129,11 @@ Full-corpus vector scored higher than hybrid on MRR (0.9000 against 0.8292); `re
 
 | Corpus | Cards | Chunks | Source |
 | --- | ---: | ---: | --- |
-| Original full snapshot (retained exports) | 2,401 | not recorded here | `docs/knowledge-base.md`; the original inputs are no longer available locally |
+| Original full snapshot (retained exports; the corpus in the Phase 4 test cluster) | 2,401 | 3,196 active (3,185 cached embeddings), 2,471 linked source rows | `docs/phase4-platform.md`, `docs/knowledge-base.md`; the original inputs are no longer available locally |
 | Licensed CI subset | 130 | 130 | `eval/retrieval/`, `eval/results/integration-smoke.json` |
 | Regenerated full corpus (used for the 30-case rerun) | 2,540 | 3,272 | `eval/results/full-kb-coverage.json` |
 
-Regenerated corpus by platform: GitHub 707 cards (708 records), Hacker News 851 (899 records), Stack Exchange 997 (997 records); 2,180 niche tags; snapshot SHA-256 `cfb2d4b88dad741671ab3ae083302106dab62602c4a96b1bc7807e09384026da`. The original 2,401-card breakdown is in `docs/knowledge-base.md`: Hacker News 902 records and 847 cards, GitHub 599 and 598, Stack Exchange 970 and 970. Licensed subset: 141 niche tags.
+Regenerated corpus by platform: GitHub 707 cards (708 records), Hacker News 851 (899 records), Stack Exchange 997 (997 records); 2,180 niche tags; snapshot SHA-256 `cfb2d4b88dad741671ab3ae083302106dab62602c4a96b1bc7807e09384026da`. The original 2,401-card breakdown is in `docs/knowledge-base.md`: Hacker News 902 records and 847 cards, GitHub 599 and 598, Stack Exchange 970 and 970. Licensed subset: 141 niche tags. The Phase 4 test cluster uses the original 2,401-card corpus. The 2,540-card corpus above is a separate ingestion run and is not deployed there (`docs/phase4-platform.md`).
 
 ## 5. AgenticOps
 
@@ -191,9 +191,7 @@ Behavior checks (`eval/results/behavior.json`, run in CI): tools used, evidence 
 | M10 scorer, before hardening | 389 MB |
 | M10 scorer, after hardening (pull request #20, merged) | 375 MB |
 
-Open pull request #27 (platform delivery) is not merged. Object counts, requests and limits below may change when it does.
-
-**Kubernetes objects** declared under `k8s/` and `platform/*/k8s/` (counted by parsing every manifest; 57 documents):
+**Kubernetes objects** declared under `k8s/` and `platform/*/` (counted by parsing every manifest; 62 documents, including the Phase 4 overlay added by pull request #27):
 
 | Kind | Count |
 | --- | ---: |
@@ -202,11 +200,13 @@ Open pull request #27 (platform delivery) is not merged. Object counts, requests
 | Deployment | 9 |
 | ConfigMap | 3 |
 | Job | 3 |
-| Kustomization | 3 |
+| PersistentVolumeClaim | 3 |
+| Kustomization | 4 |
 | Secret (examples only) | 2 |
-| PersistentVolumeClaim | 2 |
 | CronJob | 2 |
-| Ingress, HorizontalPodAutoscaler, Namespace, StatefulSet, kind Cluster | 1 each |
+| Ingress, HorizontalPodAutoscaler, Namespace, StatefulSet, kind Cluster, ServiceAccount, Role, RoleBinding | 1 each |
+
+The Phase 4 overlay deploys the same objects into the namespace `idea-validator-final`, adds a 4 GiB `scorer-model` volume claim and Jenkins RBAC, raises the KB memory request to 192Mi, and deletes the KB bootstrap Job.
 
 **Requests and limits** (from the manifests):
 
@@ -221,17 +221,42 @@ Open pull request #27 (platform delivery) is not merged. Object counts, requests
 | scorer | 4000m / 8 | 3072Mi / 3584Mi |
 | tools | 50m / 500m | 96Mi / 192Mi |
 | scouts | 50m / 500m | 96Mi / 192Mi |
-| kb | 100m / 1 | 150Mi / 300Mi |
+| kb | 100m / 1 | 150Mi / 300Mi (192Mi request in the Phase 4 overlay) |
 | kb ingestion (Job and CronJob) | 100m / 2 | 192Mi / 450Mi |
 | scout collection (CronJob) | 25m / 300m | 64Mi / 160Mi |
 | gateway migration Job | 50m / 300m | 64Mi / 192Mi |
 | eval Job | 100m / 500m | 128Mi / 384Mi |
 
-**How these were measured.** Only the scorer was measured: Docker stats over four samples during two real scoring requests gave a 2,587.6 MiB peak and 7.93 cores. The memory request is 3,072 MiB and the limit 3,584 MiB; the scorer README describes these as 15% and 35% above the peak. The CPU request is half the observed peak rounded up and the limit is the full peak rounded up. The platform runbook (`k8s/README.md`) calls the other settings "starting settings", and says representative measurements are for a later phase. Measured usage for the other workloads (for example from `kubectl top`) is **MISSING**. The HPA targets 65% CPU with one to three gateway pods.
+**How these were measured.** The scorer was measured with Docker stats over four samples during two real scoring requests: a 2,587.6 MiB peak and 7.93 cores. Its request is 3,072 MiB and its limit 3,584 MiB, which the scorer README describes as 15% and 35% above the peak. The CPU request is half the observed peak rounded up and the limit is the full peak rounded up. The other workloads were sampled in the Phase 4 test cluster during local smoke, KB reads and bounded collection (`docs/phase4-platform.md`, run `delivery-03`, scorer excluded):
+
+| Workload | Observed CPU / memory | Request CPU / memory | Limit CPU / memory |
+| --- | --- | --- | --- |
+| Gateway | 6m / 78 MiB | 100m / 128 MiB | 500m / 384 MiB |
+| KB | 6m / 177 MiB | 100m / 192 MiB | 1 CPU / 300 MiB |
+| Orchestrator | 5m / 47 MiB | 100m / 128 MiB | 1 CPU / 512 MiB |
+| PostgreSQL | 47m / 77 MiB | 100m / 128 MiB | 500m / 384 MiB |
+| Redis | 14m / 7 MiB | 25m / 32 MiB | 200m / 128 MiB |
+| Scouts | 6m / 43 MiB | 50m / 96 MiB | 500m / 192 MiB |
+| Tools | 9m / 53 MiB | 50m / 96 MiB | 500m / 192 MiB |
+| UI | 1m / 10 MiB | 25m / 32 MiB | 150m / 96 MiB |
+| Verdict | 5m / 39 MiB | 50m / 64 MiB | 300m / 192 MiB |
+
+The KB sat closest to its memory request, with 15 MiB of headroom. The single kind node measured 1,171m CPU and 3,393 MiB. The gateway HPA read 9% CPU against its 65% target with one replica, and may scale to three. The PostgreSQL, acquisition and trace claims were Bound, and the scorer-model claim was Pending because the scorer was excluded. These samples are light smoke load. Scorer usage inside the cluster, and any real-mode contention or autoscaling behaviour, are **MISSING**: the Phase 4 document says they need measurement once the model is installed.
+
+**Phase 4 delivery evidence** (`docs/phase4-platform.md`; these are the recorded results of the Phase 4 candidate run, not re-run here):
+
+| Item | Result |
+| --- | --- |
+| Images delivered by Jenkins build #2 | 8, each scanned |
+| Rollback canary (build #3) | recovered the verdict canary to its prior digest |
+| Network policy probes | all 16 application probes matched their policy; the ingestion Job probe also denied external TCP/443 |
+| Bounded collection Job | 12 records, 4 per source; a checkpoint repeat kept the same 12 |
+| Live evaluation preflight | exit 1 (scorer excluded); behavior Job (build #4) ran |
+| Nightly timer | configured at 02:00 Asia/Karachi; an observed timer-triggered run is **MISSING** |
 
 ## 7. Tests per CI job
 
-Counts from running each job's test command locally on the `origin/dev` tip (`2a98ba3`, with this branch's own files added), 6 December 2026. CI logs were not re-read. Pytest skips are noted.
+Counts from running each job's test command locally on the `origin/dev` tip (`6c6d26b`, with this branch's own files added), 6 December 2026. CI logs were not re-read. Pytest skips are noted.
 
 | CI job | Command scope | Tests |
 | --- | --- | ---: |
@@ -244,7 +269,7 @@ Counts from running each job's test command locally on the `origin/dev` tip (`2a
 | Scorer (not a separate CI job) | `services/scorer` | 9 |
 | M10 fine-tuning (not a separate CI job) | `jobs/finetune/tests` | 12 |
 
-The retrieval-quality CI job runs the benchmark gate rather than unit tests. The image and manifest jobs (`platform-image-*`, `acquisition-images`, `kb-images`, `kb-manifests`, `platform-manifests`, `platform-pr-target`) run builds and checks, not test suites. Coverage percentages for verdict-tests are produced by CI (`--cov`) and are **MISSING** here.
+The retrieval-quality CI job runs the benchmark gate rather than unit tests. The image and manifest jobs (`platform-image-*`, `acquisition-images`, `kb-images`, `kb-manifests`, `platform-manifests`, `platform-pr-target`) run builds and checks, not test suites. Since pull request #27 the `platform-manifests` job also renders the Phase 4 overlay and validates it with kubeconform. Coverage percentages for verdict-tests are produced by CI (`--cov`) and are **MISSING** here.
 
 ## 8. Other figures the report may want
 
