@@ -32,8 +32,8 @@ MANIFEST_MEDIA_TYPE = (
 )
 
 
-def run(*command, **options):
-    return subprocess.run(command, check=True, timeout=600, **options)
+def run(*command, timeout=600, **options):
+    return subprocess.run(command, check=True, timeout=timeout, **options)
 
 
 def output(*command):
@@ -63,7 +63,9 @@ def build(revision, snapshot, images):
             run(*DOCKER, "tag", cached, target)
         else:
             args = () if name == "ui" else ("-f", dockerfile)
-            run(*DOCKER, "build", "--tag", target, *args, context)
+            # A cold CPU scorer build compiles llama.cpp on the operator's machine.
+            timeout = 1800 if name == "scorer" else 600
+            run(*DOCKER, "build", "--tag", target, *args, context, timeout=timeout)
         records[name] = {
             "revision": revision, "snapshot": snapshot, "tag": tag, "build_source": source, "local_tag": target,
             "image_id": output(*DOCKER, "image", "inspect", "--format", "{{.Id}}", target),

@@ -1,10 +1,12 @@
 """Evidence-backed CPU scorer with validated retry and explicit abstention."""
 
+import json
 import logging
 import os
 import sys
 import threading
 import urllib.error
+from collections import Counter
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -103,12 +105,47 @@ class ScoreRequest(BaseModel):
         return self
 
 
-def generate(messages):
+def unique_evidence_excerpts(evidence):
+    excerpts = {
+        card["evidence_id"]: card["quote"].strip()[:200].rstrip()
+        for card in evidence
+    }
+    counts = Counter(excerpts.values())
+    return {identifier: quote for identifier, quote in excerpts.items() if quote and counts[quote] == 1}
+
+
+def gguf_score_grammar(excerpts):
+    # Encode each JSON string as a grammar literal so JSON's own escapes remain intact.
+    def literal(value):
+        return json.dumps(json.dumps(value, ensure_ascii=True))
+
+    options = [r'"null" reason json-string confidence citations "[" ws "]"']
+    options.extend(
+        f'number reason {literal(quote)} confidence citations "[" ws {literal(identifier)} ws "]"'
+        for identifier, quote in excerpts.items()
+    )
+    root = r'root ::= "{" ws "\"score\"" ws ":" ws answer ws "}" ws'
+    return root + "\nanswer ::= " + " | ".join(options) + r'''
+reason ::= ws "," ws "\"reason\"" ws ":" ws
+confidence ::= ws "," ws "\"confidence\"" ws ":" ws number
+citations ::= ws "," ws "\"evidence_ids\"" ws ":" ws
+number ::= "-"? ("0" | [1-9] [0-9]*) ("." [0-9]+)? ([eE] [-+]? [0-9]+)?
+json-string ::= "\"" ([^"\\\x00-\x1f] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4}))* "\""
+ws ::= [ \t\n\r]*
+'''
+
+
+def generate(messages, excerpts=None):
     if _MODEL is None:
         raise RuntimeError("Model not loaded")
     if _BACKEND == "gguf":
+        from llama_cpp import LlamaGrammar
+
         result = _MODEL.create_chat_completion(
-            messages=messages, temperature=0, max_tokens=220
+            messages=messages,
+            temperature=0,
+            max_tokens=220,
+            grammar=LlamaGrammar.from_string(gguf_score_grammar(excerpts or {}), verbose=False),
         )
         return result["choices"][0]["message"]["content"]
     import torch
@@ -139,17 +176,31 @@ def ready():
 @app.post("/score")
 def score(request: ScoreRequest):
     dimension = request.dimension.value
-    messages = messages_for(request.idea, request.profile, request.evidence, dimension)
+    evidence = request.evidence
+    excerpts = unique_evidence_excerpts(evidence) if _BACKEND == "gguf" else {}
+    if _BACKEND == "gguf":
+        evidence = [{**card, "quote": f"{dimension}: {card['quote']}"} for card in evidence]
+    messages = messages_for(request.idea, request.profile, evidence, dimension)
+    if _BACKEND == "gguf":
+        messages[0]["content"] += (
+            " Cite the one supplied evidence item with the most direct support."
+            " Use the verbatim start of that quote as reason. If no supplied evidence supports this dimension,"
+            " return score null and evidence_ids []."
+        )
     allowed = {e["evidence_id"] for e in request.evidence}
     result = None
     with _LOCK:
         for attempt in range(2):
             try:
-                text = generate(messages)
+                text = generate(messages, excerpts) if _BACKEND == "gguf" else generate(messages)
             except (ValueError, RuntimeError, OSError):
                 text = ""
                 LOGGER.warning("local_generation_failed attempt=%s", attempt + 1)
             result = extract_json(text, allowed, dimension)
+            if result and _BACKEND == "gguf" and result["score"] is not None:
+                citations = result["evidence_ids"]
+                if len(citations) != 1 or excerpts.get(citations[0]) != result["reason"]:
+                    result = None
             if result is not None:
                 break
             LOGGER.warning("invalid_local_output retry=%s", attempt == 0)

@@ -2,6 +2,7 @@
 !services/
 !services/scorer/
 !services/scorer/requirements.txt
+!services/scorer/prepare_runtime.py
 !services/scorer/app.py
 !jobs/
 !jobs/finetune/
