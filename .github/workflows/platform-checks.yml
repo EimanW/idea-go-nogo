@@ -60,6 +60,34 @@ jobs:
             --input /application.tar --scanners vuln,secret --severity HIGH,CRITICAL \
             --exit-code 1 --no-progress
 
+  platform-image-scorer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build scorer and check native imports
+        run: |
+          image="idea-scorer:${GITHUB_SHA}"
+          docker build --pull -f services/scorer/Dockerfile -t "$image" .
+          docker run --rm --network none --read-only --entrypoint /opt/venv/bin/python "$image" \
+            -c 'import importlib.util, ssl; from llama_cpp import Llama; assert importlib.util.find_spec("_sqlite3") is None; print(ssl.OPENSSL_VERSION)'
+          docker save --output "$RUNNER_TEMP/scorer.tar" "$image"
+      - name: Scan scorer vulnerabilities and secrets
+        run: |
+          mkdir -p "$RUNNER_TEMP/scorer-scan"
+          docker run --rm \
+            --mount "type=bind,src=$RUNNER_TEMP/scorer.tar,dst=/application.tar,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/scorer-scan,dst=/report" \
+            aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c image \
+            --input /application.tar --scanners vuln,secret --severity HIGH,CRITICAL \
+            --exit-code 1 --no-progress --format json --output /report/trivy.json
+      - name: Retain scorer scan evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scorer-trivy
+          path: ${{ runner.temp }}/scorer-scan/trivy.json
+          if-no-files-found: error
+
   platform-manifests:
     name: platform-manifests
     runs-on: ubuntu-latest
