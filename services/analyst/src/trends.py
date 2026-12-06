@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from schemas import EvidenceItem, IdeaCard
 from services.agentops.src.calls import Calls
-from services.critic.src.check import keywords
+from services.critic.src.check import keywords, normalize_text
 from services.tools.src.security import sanitize
 from services.validators.src.scoring import sanitize_evidence, search_results
 
@@ -54,7 +54,7 @@ def clean_inventory(item: InventoryItem) -> InventoryItem | None:
         "text": item.card.text, "customer": item.card.customer,
         "niche_tags": " ".join(item.card.niche_tags),
     }.items():
-        safe, changes = sanitize(value, 1200)
+        safe, changes = sanitize(normalize_text(value), 1200)
         if "instruction_removed" in changes:
             return None
         fields[name] = safe

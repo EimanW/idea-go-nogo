@@ -10,6 +10,7 @@ from schemas import Dimension, Verdict
 from ..api_models import DiscoverRequest, ValidateRequest
 from ..downstream import DownstreamClient, FakeOrchestratorClient, RealOrchestratorClient, canned_verdict
 from ..repositories.gateway import GatewayRepository
+from ..repositories.sqlalchemy_repository import SQLAlchemyGatewayRepository
 from ..services.cache import VerdictCacheService
 from ..services.metrics import record_approval, record_cache_lookup
 from ..settings import Settings
@@ -281,8 +282,16 @@ class GatewayService:
                     if latest.status not in {"completed", "declined", "error"}:
                         if (isinstance(self._downstream, RealOrchestratorClient)
                                 and status_value == "completed" and result is not None):
-                            result = self._persist_real_result(user_id, run_id, run.kind, result)
-                        run = self._repository.set_run_result(run_id, status_value, result)
+                            if isinstance(self._repository, SQLAlchemyGatewayRepository):
+                                try:
+                                    run = self._repository.finalize_live_run(run_id, user_id, result)
+                                except (ValueError, LookupError) as exc:
+                                    raise HTTPException(502, "Orchestrator returned an invalid result") from exc
+                            else:
+                                result = self._persist_real_result(user_id, run_id, run.kind, result)
+                                run = self._repository.set_run_result(run_id, status_value, result)
+                        else:
+                            run = self._repository.set_run_result(run_id, status_value, result)
                     else:
                         run = latest
         return {

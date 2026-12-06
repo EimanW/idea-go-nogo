@@ -22,6 +22,7 @@ def load_mlx() -> None:
 
     m10._MODEL = model
     m10.generate = generate
+    m10.provider = lambda: None
 
 
 @asynccontextmanager

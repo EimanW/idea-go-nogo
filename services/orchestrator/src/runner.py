@@ -49,7 +49,7 @@ class Supervisor:
         self.runs: dict[str, Run] = {}
         self.cases: dict[str, Case] = {}
         self.case_lock = asyncio.Lock()
-        self.model_slots = asyncio.Semaphore(max(1, int(os.getenv("SCORER_CONCURRENCY", "2"))))
+        self.model_slots = asyncio.Semaphore(min(3, max(1, int(os.getenv("SCORER_CONCURRENCY", "2")))))
         self.evidence_cache: dict[str, tuple[float, list[EvidenceItem], float | None]] = {}
         self.score_cache: dict[str, tuple[float, list[DimensionScore]]] = {}
 

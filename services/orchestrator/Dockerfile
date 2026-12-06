@@ -26,6 +26,7 @@ COPY rubrics/ ./rubrics/
 COPY jobs/evaluation/ ./jobs/evaluation/
 COPY eval/labelled/ ./eval/labelled/
 COPY eval/fixtures/ ./eval/fixtures/
+COPY eval/results/baseline.json ./eval/results/baseline.json
 COPY scripts/check_eval.sh ./scripts/
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
 USER 10001:10001

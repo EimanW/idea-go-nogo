@@ -4,7 +4,7 @@ from typing import Any, Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from schemas import DimensionScore, StudentProfile
+from schemas import DimensionScore, StudentProfile, Verdict
 
 from ..domain import ProfileSnapshot
 from ..models import (
@@ -123,29 +123,81 @@ class SQLAlchemyGatewayRepository:
         dimension_scores: Sequence[DimensionScore],
     ) -> VerdictRecord:
         with self._session_factory.begin() as session:
-            record = VerdictRecord(
-                version_id=version_id,
-                verdict=verdict,
-                score=score,
-                confidence=confidence,
-                payload=payload,
+            return self._save_verdict(session, version_id, verdict, score, confidence,
+                                      payload, dimension_scores)
+
+    @staticmethod
+    def _save_verdict(
+        session: Session, version_id: str, verdict: str, score: float | None,
+        confidence: float | None, payload: dict[str, Any], dimension_scores: Sequence[DimensionScore],
+    ) -> VerdictRecord:
+        record = VerdictRecord(
+            version_id=version_id, verdict=verdict, score=score, confidence=confidence, payload=payload,
+        )
+        session.add(record)
+        session.flush()
+        session.add_all([
+            DimensionScoreRecord(
+                verdict_id=record.id, dimension=dimension.dimension.value, score=dimension.score,
+                confidence=dimension.confidence, evidence_ids=dimension.evidence_ids,
             )
-            session.add(record)
-            session.flush()
-            session.add_all(
-                [
-                    DimensionScoreRecord(
-                        verdict_id=record.id,
-                        dimension=score.dimension.value,
-                        score=score.score,
-                        confidence=score.confidence,
-                        evidence_ids=score.evidence_ids,
-                    )
-                    for score in dimension_scores
-                ]
-            )
-            session.flush()
+            for dimension in dimension_scores
+        ])
+        session.flush()
         return record
+
+    def finalize_live_run(self, run_id: str, user_id: str, result: dict[str, object]) -> Run:
+        with self._session_factory.begin() as session:
+            run = session.scalar(select(Run).where(Run.id == run_id, Run.user_id == user_id).with_for_update())
+            if run is None:
+                raise LookupError("Run not found")
+            if run.status in {"completed", "error", "declined"}:
+                return run
+
+            if run.kind == "discover":
+                items = result.get("ideas")
+                if not isinstance(items, list):
+                    raise ValueError("Invalid discovery result")
+                saved = []
+                for row in items:
+                    if not isinstance(row, dict) or not isinstance(row.get("title"), str):
+                        raise ValueError("Invalid discovery idea")
+                    if not isinstance(row.get("text"), str):
+                        raise ValueError("Invalid discovery text")
+                    verdict = Verdict.model_validate(row.get("verdict"))
+                    if verdict.run_id != run_id or verdict.idea_id != row.get("id"):
+                        raise ValueError("Invalid discovery verdict owner")
+                    idea = Idea(user_id=user_id, title=row["title"], source="generated")
+                    session.add(idea)
+                    session.flush()
+                    version = IdeaVersion(idea_id=idea.id, version=1, text=row["text"])
+                    session.add(version)
+                    session.flush()
+                    verdict = verdict.model_copy(update={
+                        "idea_id": idea.id, "version": 1,
+                        "versions": {**verdict.versions, "source_idea_id": verdict.idea_id},
+                    })
+                    payload = verdict.model_dump(mode="json")
+                    self._save_verdict(session, version.id, verdict.verdict, verdict.score,
+                                       verdict.confidence, payload, verdict.scores)
+                    saved.append({**row, "id": idea.id, "verdict": payload})
+                result = {**result, "ideas": saved}
+            else:
+                verdict = Verdict.model_validate(result)
+                version = session.scalar(
+                    select(IdeaVersion).join(Idea, IdeaVersion.idea_id == Idea.id).where(
+                        Idea.user_id == user_id, Idea.id == verdict.idea_id,
+                        IdeaVersion.version == verdict.version,
+                    )
+                )
+                if version is None or verdict.run_id != run_id:
+                    raise ValueError("Invalid validation verdict owner or version")
+                self._save_verdict(session, version.id, verdict.verdict, verdict.score,
+                                   verdict.confidence, result, verdict.scores)
+            run.status = "completed"
+            run.result = result
+            session.flush()
+            return run
 
     def create_run(
         self, user_id: str, kind: Literal["discover", "validate"], status: str

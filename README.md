@@ -82,6 +82,26 @@ docker compose --profile real exec orchestrator \
   python -m jobs.evaluation.harness --url http://orchestrator:8000 --output /app/traces/eval/latest.json
 ```
 
+### Local Apple Silicon scorer
+
+The CPU benchmark on the development machine used eight GGUF threads and two
+concurrent HTTP requests. The measured p95 was 102.512 seconds, so the CPU
+configuration reserves a 308-second timeout with one retry. Native MLX with the same
+fused adapter measured 4.516 seconds p95 across six compact-citation calls. The local
+override uses native MLX for the evaluation with a 30-second timeout.
+
+Use the M10 environment that has `mlx-lm`, FastAPI and Uvicorn installed. The adapter
+preserves M10 validation, retry and abstention behavior.
+
+```sh
+export MLX_MODEL_DIR=/absolute/path/to/fused-model
+python -m uvicorn scripts.orchestration.mlx_scorer:app --host 127.0.0.1 --port 18011
+# In a second terminal with the real-mode variables above
+export SCORER_TIMEOUT_SECONDS=30
+docker compose -f docker-compose.yml -f platform/orchestration/compose.mlx.yaml \
+  --profile real up -d --build --wait
+```
+
 The internal orchestrator exposes `/metrics`, `/dashboard`, `/drift`, `POST /trace`,
 `GET /runs/{id}/trace` and `POST /check`. In Kubernetes, inspect the dashboard via
 `kubectl -n idea-validator port-forward service/orchestrator 18082:8000`.

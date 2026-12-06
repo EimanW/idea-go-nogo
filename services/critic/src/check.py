@@ -15,9 +15,13 @@ class InputRejected(ValueError):
     pass
 
 
-def clean_input(value: str, limit: int) -> str:
+def normalize_text(value: str) -> str:
     normalized = unicodedata.normalize("NFKC", value)
-    normalized = "".join(c for c in normalized if unicodedata.category(c) != "Cf")
+    return "".join(c for c in normalized if unicodedata.category(c) != "Cf")
+
+
+def clean_input(value: str, limit: int) -> str:
+    normalized = normalize_text(value)
     if not normalized.strip() or len(value) > limit or len(normalized) > limit:
         raise InputRejected(f"Enter between 1 and {limit} characters.")
     if any(pattern.search(normalized) for pattern in (ROLE, INSTRUCTION, SECRET, ABUSE)):
@@ -29,8 +33,8 @@ def clean_input(value: str, limit: int) -> str:
 
 
 def clean_evidence(item: EvidenceItem) -> tuple[EvidenceItem | None, bool]:
-    quote, changes = sanitize(item.quote, 800)
-    source, source_changes = sanitize(item.source, 80)
+    quote, changes = sanitize(normalize_text(item.quote), 800)
+    source, source_changes = sanitize(normalize_text(item.source), 80)
     # Drop a contaminated record so a poisoned quote cannot affect retrieval or scoring.
     blocked = "instruction_removed" in changes + source_changes
     if blocked or not quote or not source or not public_link(item.url):

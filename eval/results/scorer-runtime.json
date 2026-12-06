@@ -1,0 +1,25 @@
+{
+  "date_pkt": "2026-12-06",
+  "cpu_docker_gguf": {
+    "threads": 8,
+    "requests_in_flight": 2,
+    "samples": 12,
+    "p50_seconds": 51.209,
+    "p95_seconds": 102.512,
+    "timeout_seconds": 308,
+    "non_abstaining_responses": 0,
+    "input": "Original public citation IDs from one real smoke request, all six dimensions"
+  },
+  "native_mlx": {
+    "requests_in_flight": 2,
+    "samples": 6,
+    "p50_seconds": 4.158,
+    "p95_seconds": 4.516,
+    "timeout_seconds": 30,
+    "non_abstaining_responses": 6,
+    "input": "Same captured request and evidence using request-local aliases, all six dimensions",
+    "note": "This counts M10 HTTP output before M9 checks contradictory reasons. The two latency samples used different citation encodings."
+  },
+  "local_evaluation_backend": "native_mlx",
+  "retry_limit": 1
+}

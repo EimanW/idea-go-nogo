@@ -66,8 +66,11 @@ pipeline {
                 script {
                     if (fileExists('jobs/evaluation/nightly.sh')) {
                         withCredentials([file(credentialsId: 'idea-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
-                            sh 'sh jobs/evaluation/nightly.sh'
-                            archiveArtifacts artifacts: 'eval/results/nightly.log', allowEmptyArchive: true
+                            try {
+                                sh 'sh jobs/evaluation/nightly.sh'
+                            } finally {
+                                archiveArtifacts artifacts: 'eval/results/nightly.log', allowEmptyArchive: true
+                            }
                         }
                     } else {
                         echo 'Nightly evaluation deferred until the reviewed Phase 4 evaluation entry point is available.'

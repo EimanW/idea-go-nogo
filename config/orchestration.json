@@ -3,5 +3,5 @@
   "extension": {"tokens": 200000, "pages": 24, "steps": 80, "cost_usd": 0.25},
   "retries": 1,
   "tool_timeout_seconds": 52,
-  "model_timeout_seconds": 60
+  "model_timeout_seconds": 308
 }

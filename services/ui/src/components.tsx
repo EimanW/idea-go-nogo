@@ -217,10 +217,12 @@ export function ApprovalModal({
   if (!event) return null;
   const estimated = event.detail.estimated_cost;
   const budget = event.detail.budget;
+  const reason = event.detail.reason;
   return (
     <div className="modal-backdrop" role="presentation">
       <section className="modal card" role="dialog" aria-modal="true" aria-labelledby="approval-title">
         <h2 id="approval-title">Approval required</h2>
+        {typeof reason === "string" && <p>{reason}</p>}
         <p>Estimated cost: <strong>{typeof estimated === "number" ? `$${estimated.toFixed(2)}` : "Not provided"}</strong></p>
         <p>Budget: <strong>{typeof budget === "number" ? `$${budget.toFixed(2)}` : "Not provided"}</strong></p>
         <div className="button-row">
