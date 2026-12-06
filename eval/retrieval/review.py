@@ -26,7 +26,7 @@ def main() -> None:
                     catalog.write(f"  {card.summary[:240]}\n")
     if args.template:
         template = {
-            "status": "human-reviewed",
+            "status": "draft",
             "corpus_sha256": hashlib.sha256(payload).hexdigest(),
             "queries": [
                 {"id": f"q{index:02}", "query": "", "filters": {}, "relevant": [],
