@@ -104,14 +104,16 @@ def test_validate_states_decline_and_selective_cache(tmp_path: Path) -> None:
     asyncio.run(check())
 
 
-def test_discover_with_scout_fallback_returns_cited_ranked_ideas(tmp_path: Path) -> None:
+def test_discover_keeps_cited_ideas_when_approved_allowance_runs_out(tmp_path: Path) -> None:
     from services.orchestrator.src.models import DiscoverStart
 
     async def check() -> None:
+        limits = RunLimits.load(Path("config/orchestration.json"))
+        limits.extension.tokens = 24_000
         async with httpx.AsyncClient(transport=httpx.MockTransport(stub_response)) as client:
             engine = Supervisor(
                 client, {k: f"http://{k}" for k in ("scouts", "scorer", "verdict")},
-                RunLimits.load(Path("config/orchestration.json")), TraceStore(tmp_path),
+                limits, TraceStore(tmp_path),
                 {"prompts": "v1", "rubrics": "v1"},
             )
             run = engine.start(DiscoverStart(run_id="discover", user_id="student",
@@ -123,7 +125,9 @@ def test_discover_with_scout_fallback_returns_cited_ranked_ideas(tmp_path: Path)
             assert run.status == "completed", run.snapshot()
             assert run.result is not None
             items = run.result["ideas"]
-            assert isinstance(items, list) and 3 <= len(items) <= 5
+            assert isinstance(items, list) and len(items) == 3
+            assert "allowance" in str(run.result.get("reason"))
+            assert any(row.output.get("budget_stop") for row in engine.traces.read("discover"))
             for item in items:
                 assert item["gap_evidence_ids"]
                 assert item["verdict"]["run_id"] == "discover"

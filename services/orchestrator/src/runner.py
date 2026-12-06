@@ -201,24 +201,34 @@ class Supervisor:
                     "fallback": True, "source": "scouts", "gap_count": len(gaps),
                 })
         proposals = await debate(calls, gaps, profile, now, run.root)
-        ideas = []
+        ideas: list[tuple[Verdict, dict[str, object]]] = []
+        exhausted = False
         for proposal in proposals:
             card = proposal.card
-            verdict = await self.evaluate(
-                run, card.id, 1, card.name, card.text, profile,
-                payload.profile_version, list(proposal.citations), proposal.gap.trend_growth,
-            )
-            ideas.append({
+            try:
+                verdict = await self.evaluate(
+                    run, card.id, 1, card.name, card.text, profile,
+                    payload.profile_version, list(proposal.citations), proposal.gap.trend_growth,
+                )
+            except BudgetExceeded:
+                if not run.budget.approved:
+                    raise
+                exhausted = True
+                run.trace.record("supervisor", parent=run.root, output={
+                    "budget_stop": True, "completed_ideas": len(ideas),
+                })
+                break
+            ideas.append((verdict, {
                 **card.model_dump(mode="json"), "title": card.name, "reason": card.problem,
                 "gap_evidence_ids": [item.evidence_id for item in proposal.citations],
                 "verdict": verdict.model_dump(mode="json"),
-            })
+            }))
         ranks = {"GO": 3, "PIVOT": 2, "NO-GO": 1, "INSUFFICIENT_EVIDENCE": 0}
-        ideas.sort(key=lambda idea: (
-            -ranks.get(idea["verdict"]["verdict"], 0), -(idea["verdict"]["score"] or 0), idea["id"],
-        ))
-        result: dict[str, object] = {"ideas": ideas}
-        if len(ideas) < 3:
+        ideas.sort(key=lambda item: (-ranks[item[0].verdict], -(item[0].score or 0), item[0].idea_id))
+        result: dict[str, object] = {"ideas": [idea for _, idea in ideas]}
+        if exhausted:
+            result["reason"] = "The run allowance was reached after evaluating these ideas."
+        elif len(ideas) < 3:
             result["reason"] = "Too few distinct ideas had usable evidence."
         return result
 
@@ -226,11 +236,16 @@ class Supervisor:
         trace.record("verdict", parent=parent, output={
             "case_request": request.model_dump(mode="json"), "case_verdict": verdict.model_dump(mode="json"),
         })
-        self.cases[request.idea_id] = Case(request, verdict)
+        previous = self.cases.get(request.idea_id)
+        if previous is None or verdict.version >= previous.verdict.version:
+            self.cases.pop(request.idea_id, None)
+            self.cases[request.idea_id] = Case(request, verdict)
+            if len(self.cases) > 256:
+                del self.cases[next(iter(self.cases))]
 
     def case(self, idea_id: str, run_id: str | None = None) -> Case:
         case = self.cases.get(idea_id)
-        if case is not None:
+        if case is not None and (run_id is None or case.verdict.run_id == run_id):
             return case
         if run_id is not None:
             for record in reversed(self.traces.read(run_id)):
