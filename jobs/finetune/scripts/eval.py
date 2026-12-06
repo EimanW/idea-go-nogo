@@ -19,7 +19,7 @@ from src.hosted import model_name, provider
 def apply_labels(rows, path):
     if not path:
         return rows, 0
-    with Path(path).open() as f:
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
         overrides = {r["id"]: r for r in csv.DictReader(f)}
     count = 0
     for row in rows:
@@ -27,13 +27,17 @@ def apply_labels(rows, path):
         if not override or override["checked"].lower() not in ("true", "1", "yes"):
             continue
         raw = override["human_score"].strip()
-        value = None if raw.lower() == "null" else float(raw)
+        # The interactive checker used an empty score with a reason for abstention.
+        reason = override["human_reason"]
+        if not raw and not reason.strip():
+            raise ValueError("Checked rows need a score or a documented abstention")
+        value = None if raw.lower() in ("null", "") else float(raw)
         if value is not None and (not 0 <= value <= 5 or value * 2 % 1):
             raise ValueError("Human scores must be 0–5 half steps or explicit null")
         row["label"] = {
             **row["label"],
             "score": value,
-            "reason": override["human_reason"],
+            "reason": reason,
         }
         row["hand_checked"] = True
         count += 1

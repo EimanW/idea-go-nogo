@@ -106,7 +106,8 @@ def test_no_valid_only_mae():
     assert actual["schema_valid_numeric_outputs"] == 0
 
 
-def test_human_override(tmp_path):
+@pytest.mark.parametrize(("input_score", "expected_score"), [("1.5", 1.5), ("null", None), ("", None)])
+def test_human_override(tmp_path, input_score, expected_score):
     import csv
 
     from scripts.eval import apply_labels
@@ -121,13 +122,13 @@ def test_human_override(tmp_path):
         writer.writerow(
             {
                 "id": rows[0]["id"],
-                "human_score": "1.5",
+                "human_score": input_score,
                 "human_reason": "Reviewed",
                 "checked": "true",
             }
         )
     updated, count = apply_labels(rows, path)
-    assert count == 1 and updated[0]["label"]["score"] == 1.5
+    assert count == 1 and updated[0]["label"]["score"] == expected_score
     assert updated[0]["hand_checked"] is True
 
 
