@@ -129,3 +129,38 @@ def test_discover_with_scout_fallback_returns_cited_ranked_ideas(tmp_path: Path)
                 assert item["verdict"]["run_id"] == "discover"
 
     asyncio.run(check())
+
+
+def test_challenge_routes_unsupported_citation_to_m11_once(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        response = stub_response(request)
+        if request.url.path != "/score":
+            return response
+        body = response.json()
+        if body["rubric_version"] == "demand_pain@v1":
+            body["reason"] = "Nine laboratories reported a hardware procurement issue."
+        return httpx.Response(200, json=body)
+
+    async def check() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            engine = Supervisor(
+                client, {key: f"http://{key}" for key in ("scouts", "scorer", "verdict", "kb")},
+                RunLimits.load(Path("config/orchestration.json")), TraceStore(tmp_path),
+                {"prompts": "v1", "rubrics": "v1"},
+            )
+            run = engine.start(idea("challenge"))
+            await wait_for(run, "awaiting_answer")
+            run.submit_answer("audience", "Students without campus connectivity")
+            await wait_for(run, "awaiting_approval")
+            run.submit_approval(True)
+            assert run.task
+            await run.task
+            assert run.status == "completed"
+            result = await engine.challenge("idea-1", "card_0#c0", version=2, run_id="challenge")
+            assert result["accepted"] is True
+            assert result["score_before"] == 4 and result["score_after"] == 3.5
+            repeated = await engine.challenge("idea-1", "card_0#c0", version=3, run_id="challenge")
+            assert repeated["accepted"] is False
+            assert any("challenge" in row.output for row in engine.traces.read("challenge"))
+
+    asyncio.run(check())

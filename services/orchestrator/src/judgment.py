@@ -44,7 +44,7 @@ async def issue_verdict(
                            error="VerdictServiceUnavailable")
     return result.model_copy(update={
         "evidence": evidence,
-        "versions": {**result.versions, **calls.trace.versions,
+        "versions": {**result.versions, "prompts": calls.trace.versions["prompts"],
                      "rubric_set": calls.trace.versions["rubrics"]},
     })
 

@@ -161,3 +161,29 @@ def test_tool_client_rejects_a_mismatched_provider() -> None:
             assert result.status == "malformed" and result.source == Source.HACKERNEWS
 
     asyncio.run(run())
+
+
+def test_orchestrator_page_allowance_caps_and_propagates_on_demand_requests() -> None:
+    from fastapi.testclient import TestClient
+
+    from services.scouts.src.client import ToolClient
+    from services.scouts.src.main import create_app
+
+    requests: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        payload = json.loads(request.content)
+        return httpx.Response(200, json={"source": payload["source"], "status": "empty"})
+
+    tools = httpx.AsyncClient(base_url="http://tools", transport=httpx.MockTransport(respond))
+    with TestClient(create_app(ToolClient(tools))) as app:
+        result = app.post("/scout", json=IDEA.model_dump(mode="json"), headers={
+            "X-Run-Id": "budget-test", "X-Page-Budget": "2", "X-Token-Budget": "0",
+            "X-Cost-Budget-Usd": "0",
+        })
+    assert result.status_code == 200
+    assert len(requests) == 2
+    assert all(request.headers["X-Run-Id"] == "budget-test" for request in requests)
+    assert all(request.headers["X-Page-Budget"] == "2" for request in requests)
+    asyncio.run(tools.aclose())

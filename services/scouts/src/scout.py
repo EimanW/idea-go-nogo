@@ -104,13 +104,13 @@ class ScoutService:
         async with self.slots:
             return await self.client.search(request)
 
-    async def acquire(self, idea: ScoutRequest) -> ScoutResponse:
+    async def acquire(self, idea: ScoutRequest, *, page_limit: int = 6) -> ScoutResponse:
         requests = [
             SearchRequest(source=source, query=query, limit=8)
             for query in queries(idea)
             for source in Source
         ]
-        results = await asyncio.gather(*(self._search(request) for request in requests))
+        results = await asyncio.gather(*(self._search(request) for request in requests[:page_limit]))
         metrics = {source: SourceMetrics() for source in Source}
         candidates = []
         for page in results:
@@ -127,7 +127,7 @@ class ScoutService:
         selected = ranking(idea, candidates)
         enough = len(selected) >= 3 and len({record.source for record in selected}) >= 2
         status: Literal["ok", "partial", "insufficient", "unavailable"]
-        if results and not any(source.successful for source in metrics.values()):
+        if requests and not any(source.successful for source in metrics.values()):
             status = "unavailable"
         elif not enough:
             status = "insufficient"

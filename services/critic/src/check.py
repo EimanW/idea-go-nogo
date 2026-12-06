@@ -57,7 +57,7 @@ class Claim(BaseModel):
 
 class CheckRequest(BaseModel):
     claims: list[Claim] = Field(max_length=50)
-    evidence: list[EvidenceItem] = Field(max_length=100)
+    evidence: list[EvidenceItem] = Field(default_factory=list, max_length=100)
 
 
 class CheckedClaim(BaseModel):

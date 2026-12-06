@@ -68,7 +68,12 @@ def build_runs_router(
         downstream: DownstreamClient = request.app.state.downstream
 
         def stream() -> Iterator[str]:
-            for event in downstream.stream_events(run_id):
+            frames = (downstream.stream_frames(run_id) if isinstance(downstream, RealOrchestratorClient)
+                      else downstream.stream_events(run_id))
+            for event in frames:
+                if event is None:
+                    yield ": keep-alive\n\n"
+                    continue
                 if isinstance(downstream, RealOrchestratorClient) and event.type in {"done", "error"}:
                     snapshot = service.get_run(run_id, user.id)
                     if event.type == "done":

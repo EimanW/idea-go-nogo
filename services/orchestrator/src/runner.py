@@ -137,6 +137,7 @@ class Supervisor:
                 "cache_key": cache_key,
             })
         else:
+            run.trace.record("retrieval", parent=run.root, output={"cache_lookup": True})
             pages = 6 * int("scouts" in self.urls) + 3 * int("kb" in self.urls)
             await run.reserve(Allowance(pages=pages, steps=10), preflight=True)
             evidence, trend = await acquire(calls, payload.title, description, run.root, now=now)
@@ -168,6 +169,7 @@ class Supervisor:
                              output={"scores": [s.model_dump(mode="json") for s in scores],
                                      "cache_key": score_key})
         else:
+            run.trace.record("validators", parent=run.root, output={"cache_lookup": True})
             scores = await score_dimensions(calls, title, description, profile, evidence, features, run.root)
             if all(score.score is not None for score in scores):
                 self.score_cache[score_key] = (monotonic(), scores)

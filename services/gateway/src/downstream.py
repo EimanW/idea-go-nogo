@@ -732,6 +732,13 @@ class RealOrchestratorClient:
                     raise
         raise RuntimeError("Orchestrator request failed") from last_error
 
+    def check_input(self, run_id: str, title: str, idea_text: str) -> tuple[str, str]:
+        data = self._request("POST", "/input", {"run_id": run_id, "title": title, "idea_text": idea_text})
+        clean_title, clean_text = data.get("title"), data.get("idea_text")
+        if not isinstance(clean_title, str) or not isinstance(clean_text, str):
+            raise ValueError("Orchestrator returned invalid input data")
+        return clean_title, clean_text
+
     def start_discover(
         self, run_id: str, user_id: str, query: str, *,
         profile: StudentProfile | None = None, profile_version: int = 1,
@@ -771,6 +778,11 @@ class RealOrchestratorClient:
             raise
 
     def stream_events(self, run_id: str) -> Iterator[StreamEvent]:
+        for event in self.stream_frames(run_id):
+            if event is not None:
+                yield event
+
+    def stream_frames(self, run_id: str) -> Iterator[StreamEvent | None]:
         for attempt in range(2):
             yielded = False
             try:
@@ -780,7 +792,9 @@ class RealOrchestratorClient:
                     response.raise_for_status()
                     data_lines: list[str] = []
                     for line in response.iter_lines():
-                        if line.startswith("data:"):
+                        if line.startswith(":"):
+                            yield None
+                        elif line.startswith("data:"):
                             data_lines.append(line[5:].strip())
                         elif not line and data_lines:
                             yielded = True

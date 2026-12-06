@@ -28,7 +28,7 @@ class RunLimits(BaseModel):
     extension: Allowance
     retries: int = Field(ge=0, le=2)
     tool_timeout_seconds: float = Field(gt=0, le=120)
-    model_timeout_seconds: float = Field(gt=0, le=120)
+    model_timeout_seconds: float = Field(gt=0, le=360)
 
     @classmethod
     def load(cls, path: Path) -> "RunLimits":

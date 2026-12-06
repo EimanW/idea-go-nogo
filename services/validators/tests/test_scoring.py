@@ -43,3 +43,24 @@ def test_invalid_model_json_retries_and_abstains(tmp_path: Path) -> None:
     traces = store.read("test")
     assert sum(record.kind == "llm_call" and record.error == "JSONDecodeError" for record in traces) == 12
     assert sum(bool(record.output.get("blocked_injection")) for record in traces) == 1
+
+
+def test_aliases_only_allow_supplied_citations_and_cannot_hide_abstention() -> None:
+    import pytest
+    from schemas import Dimension
+    from services.validators.src.scoring import validate_score
+
+    body = {
+        "score": 3.5, "confidence": 0.75, "evidence_ids": ["card_0001#c0"],
+        "rubric_version": "risk@v1", "model": "recorded-m10",
+        "reason": "card_0001#c0 mentions limited retention.",
+    }
+    real_id = "card_0123456789abcdef01234567#c47"
+    aliases = {"card_0001#c0": real_id}
+    result = validate_score(body, Dimension.RISK, aliases, {})
+    assert result.evidence_ids == [real_id]
+    assert real_id in result.reason
+    with pytest.raises(ValueError):
+        validate_score({**body, "evidence_ids": ["card_0001#c9"]}, Dimension.RISK, aliases, {})
+    with pytest.raises(ValueError):
+        validate_score({**body, "reason": "No supporting evidence for risk."}, Dimension.RISK, aliases, {})

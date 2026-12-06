@@ -14,6 +14,6 @@
   },
   "model": {
     "invalid_json": "generated text with no JSON object",
-    "valid": {"score":4,"confidence":0.9,"evidence_ids":["card_room1#c0"],"reason":"Students want offline room schedules for unreliable networks.","model":"recorded-test-model"}
+    "valid": {"score":4,"confidence":0.9,"evidence_ids":["card_0001#c0"],"reason":"Students want offline room schedules for unreliable networks.","model":"recorded-test-model"}
   }
 }

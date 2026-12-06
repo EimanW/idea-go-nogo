@@ -10,6 +10,12 @@ class RunRequest(BaseModel):
     profile_version: int = Field(default=1, ge=1)
 
 
+class InputCheck(BaseModel):
+    run_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,128}$")
+    title: str
+    idea_text: str
+
+
 class ValidateStart(RunRequest):
     idea_id: str = Field(min_length=1, max_length=128)
     version: int = Field(default=1, ge=1)

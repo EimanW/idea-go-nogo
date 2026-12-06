@@ -137,8 +137,20 @@ class GatewayService:
     def create_validate(
         self, user_id: str, payload: ValidateRequest
     ) -> tuple[str, bool]:
-        if self._repository.get_profile(user_id) is None:
+        profile = self._repository.get_profile(user_id)
+        if profile is None:
             raise HTTPException(status_code=404, detail="Profile not found")
+        run = None
+        if isinstance(self._downstream, RealOrchestratorClient):
+            if payload.idea_id is not None and self._repository.get_owned_idea(payload.idea_id, user_id) is None:
+                raise self._not_owned("Idea")
+            run = self._repository.create_run(user_id, "validate", "running")
+            try:
+                title, idea_text = self._downstream.check_input(run.id, payload.title, payload.idea_text)
+                payload = payload.model_copy(update={"title": title, "idea_text": idea_text})
+            except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+                self._repository.set_run_result(run.id, "error", {"error": "Input rejected or unavailable"})
+                raise self._downstream_error(exc) from exc
         if payload.idea_id is None:
             idea = self._repository.create_idea(user_id, payload.title, "own")
             idea_id = idea.id
@@ -154,8 +166,6 @@ class GatewayService:
             idea_id, version, payload.idea_text
         )
 
-        profile = self._repository.get_profile(user_id)
-        assert profile is not None
         cached: dict[str, object] | None = None
         fake_mode = isinstance(self._downstream, FakeOrchestratorClient)
         real_mode = isinstance(self._downstream, RealOrchestratorClient)
@@ -166,7 +176,8 @@ class GatewayService:
             record_cache_lookup(cache_result.cache_hit)
             cached = cache_result.payload
 
-        run = self._repository.create_run(user_id, "validate", "running")
+        if run is None:
+            run = self._repository.create_run(user_id, "validate", "running")
         if cached is not None:
             result: dict[str, object] = cached
             cache_hit = True
