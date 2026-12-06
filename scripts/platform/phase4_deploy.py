@@ -201,7 +201,7 @@ def render():
                 }
                 container["env"].extend([
                     {"name": "MODEL_BACKEND", "value": "gguf"},
-                    {"name": "MODEL_CHAT_FORMAT", "value": "llama-3"},
+                    {"name": "MODEL_CHAT_FORMAT", "value": "chat_template.default"},
                     {"name": "PYTHONDONTWRITEBYTECODE", "value": "1"},
                 ])
                 pod["volumes"].append({"name": "scratch", "emptyDir": {}})
