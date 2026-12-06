@@ -54,4 +54,4 @@ The selected trial improved the tuning split and passed both holdout checks.
 
 Selected GO threshold 70, NO-GO threshold 50, floor 1, and weight move none. Holdout accuracy 70.0%, holdout false GOs 0.
 
-This is a small sample. The held-out check limits tuning bias, while a separate corpus is still needed to estimate generalization.
+This is a small sample. The held-out check limits tuning bias, while a separate corpus is still needed to estimate generalization. The previously reported 70.0% holdout accuracy was computed on ten cases drawn from the same 30-case cohort previously inspected in `eval/labelled/diagnosis.md` using draft labels, so it is provisional and is not a blind generalization estimate. Likewise, `eval/results/captures/selected-config.yaml` (`floor: 1.0`) and `eval/results/tuning.json` record that provisional draft-label experiment rather than finalized human-approved tuning; PR #26 subsequently applied `floor: 1.0` to `services/verdict/config/verdict.yaml`, which still requires verification against finalized human labels.

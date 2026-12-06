@@ -64,44 +64,88 @@ class Observation(BaseModel):
     errors: dict[str, int]
 
 
-def label_status(directory: Path) -> tuple[list[Reference], list[str], str]:
+def label_status(directory: Path, *, require_complete: bool = True) -> tuple[list[Reference], list[str], str]:
     """Resolve labels. Returns (references, ids needing resolution, mode).
 
     Per row: final_verdict wins. Otherwise two agreeing reviewer verdicts count as final.
-    Disagreeing reviewers mean "needs resolution" and the row is excluded. If at least one
-    human label exists, only human-labelled rows are used. With none, every row uses its draft.
+    If zero human labels exist across the sheet, every row uses its provisional draft label
+    (mode="draft"). If any human label is present, every row must resolve to a valid final
+    judgment (mode="final"); incomplete, single-vote, duplicate, unknown, missing, or
+    disputed cohorts fail closed unless require_complete=False.
     """
-    ideas = [LabelledIdea.model_validate_json(line)
-             for line in (directory / "ideas.jsonl").read_text().splitlines() if line.strip()]
-    with (directory / "labelling_sheet.csv").open(newline="") as handle:
-        rows = {row["id"]: row for row in csv.DictReader(handle)}
+    ideas: list[LabelledIdea] = []
+    idea_ids: set[str] = set()
+    for line in (directory / "ideas.jsonl").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        idea = LabelledIdea.model_validate_json(line)
+        if idea.id in idea_ids:
+            raise ValueError(f"Duplicate idea id in ideas.jsonl: {idea.id}")
+        idea_ids.add(idea.id)
+        ideas.append(idea)
+
+    rows: dict[str, dict[str, str]] = {}
+    with (directory / "labelling_sheet.csv").open(encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            row_id = (row.get("id") or "").strip()
+            if not row_id or row_id not in idea_ids:
+                raise ValueError(f"Unknown or empty id in labelling sheet: {row_id!r}")
+            if row_id in rows:
+                raise ValueError(f"Duplicate id in labelling sheet: {row_id}")
+            rows[row_id] = row
+    if rows.keys() != idea_ids:
+        missing = sorted(idea_ids - rows.keys())
+        raise ValueError(f"Labelling sheet is missing rows for ideas: {', '.join(missing)}")
 
     def cell(idea_id: str, column: str) -> str:
-        return (rows.get(idea_id, {}).get(column) or "").strip().upper()
+        return (rows[idea_id].get(column) or "").strip().upper()
 
     for idea in ideas:
         for column in ("final_verdict", "eiman_verdict", "sulaim_verdict"):
-            if cell(idea.id, column) and cell(idea.id, column) not in LABELS:
-                raise ValueError(f"Unknown {column} in labelling sheet")
-    human: dict[str, tuple[str, Literal["draft", "final"]]] = {}
+            value = cell(idea.id, column)
+            if value and value not in LABELS:
+                raise ValueError(f"Unknown {column} in labelling sheet for {idea.id}: {value}")
+
+    any_human_cell = False
+    human: dict[str, str] = {}
     unresolved: list[str] = []
+    pending_single: list[str] = []
+    unlabelled: list[str] = []
     for idea in ideas:
         final, first, second = (cell(idea.id, c) for c in ("final_verdict", "eiman_verdict", "sulaim_verdict"))
+        if final or first or second:
+            any_human_cell = True
         if final:
-            human[idea.id] = (final, "final")
+            human[idea.id] = final
         elif first and second:
             if first == second:
-                human[idea.id] = (first, "final")
+                human[idea.id] = first
             else:
                 unresolved.append(idea.id)
-    if human:
-        references = [Reference(idea, human[idea.id][0], "final") for idea in ideas if idea.id in human]
-        return references, unresolved, "human"
-    return [Reference(idea, idea.draft_verdict, "draft") for idea in ideas], unresolved, "draft"
+        elif first or second:
+            pending_single.append(idea.id)
+        else:
+            unlabelled.append(idea.id)
+
+    if not any_human_cell:
+        return [Reference(idea, idea.draft_verdict, "draft") for idea in ideas], [], "draft"
+    if unresolved or pending_single or unlabelled:
+        if require_complete:
+            details = []
+            if unresolved:
+                details.append(f"unresolved disagreements ({', '.join(unresolved)})")
+            if pending_single:
+                details.append(f"single-reviewer votes ({', '.join(pending_single)})")
+            if unlabelled:
+                details.append(f"unlabelled rows ({', '.join(unlabelled)})")
+            raise ValueError("Incomplete human-labelled cohort: " + "; ".join(details))
+        references = [Reference(idea, human[idea.id], "final") for idea in ideas if idea.id in human]
+        return references, unresolved, "partial"
+    return [Reference(idea, human[idea.id], "final") for idea in ideas], [], "final"
 
 
 def load_labels(directory: Path) -> list[Reference]:
-    return label_status(directory)[0]
+    return label_status(directory, require_complete=True)[0]
 
 
 def summarize(pairs: Sequence[tuple[str, str]]) -> dict[str, Any]:
@@ -118,7 +162,7 @@ def summarize(pairs: Sequence[tuple[str, str]]) -> dict[str, Any]:
 def write_json(path: Path, obj: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+    temporary.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     temporary.replace(path)
 
 
@@ -190,7 +234,7 @@ def run_live(client: httpx.Client, idea: LabelledIdea) -> Observation:
 
 
 async def behavior_check() -> dict[str, bool]:
-    fixture = json.loads((ROOT / "eval/fixtures/behavior.json").read_text())
+    fixture = json.loads((ROOT / "eval/fixtures/behavior.json").read_text(encoding="utf-8"))
     verdict_config = load_config()
     poison_passed_downstream = False
 
@@ -261,6 +305,8 @@ def make_report(
     *, live: bool,
 ) -> dict[str, Any]:
     lookup = {row.idea_id: row for row in observed}
+    if live and len(lookup) != len(references):
+        raise ValueError("Live evaluation observations do not cover the complete labelled cohort")
     rows = [
         {"id": ref.idea.id, "expected": ref.expected, "label_source": ref.label_source,
          "received": lookup[ref.idea.id].verdict.verdict, "run_id": lookup[ref.idea.id].run_id,
@@ -272,9 +318,12 @@ def make_report(
          "tools_succeeded": lookup[ref.idea.id].tools_succeeded, "errors": lookup[ref.idea.id].errors}
         for ref in references if ref.idea.id in lookup
     ]
+    all_final = bool(rows) and all(row["label_source"] == "final" for row in rows)
     return {
         **summarize([(str(row["expected"]), str(row["received"])) for row in rows]),
         "mode": "live" if live else "behavior-only", "generated_at": datetime.now(UTC).isoformat(),
+        "label_mode": "final_human" if all_final else "provisional_draft",
+        "provisional": not all_final,
         "label_counts": dict((label, sum(row["label_source"] == label for row in rows))
                              for label in ("draft", "final")),
         "behavior": {
@@ -310,7 +359,7 @@ def main() -> int:
     checkpoint = args.observations or args.output.with_name(f"{args.output.stem}.observations.json")
     if not args.behavior_only:
         if checkpoint.exists():
-            rows = [Observation.model_validate(row) for row in json.loads(checkpoint.read_text())]
+            rows = [Observation.model_validate(row) for row in json.loads(checkpoint.read_text(encoding="utf-8"))]
         seen = {row.idea_id for row in rows}
         with httpx.Client(base_url=args.url, timeout=15, trust_env=False) as client:
             client.get("/ready").raise_for_status()
