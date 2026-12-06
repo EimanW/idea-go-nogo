@@ -1,0 +1,15 @@
+**
+!services/
+!services/scorer/
+!services/scorer/requirements.txt
+!services/scorer/app.py
+!jobs/
+!jobs/finetune/
+!jobs/finetune/src/
+!jobs/finetune/src/core.py
+!shared/
+!shared/schemas/
+!shared/schemas/schemas/
+!shared/schemas/schemas/**
+
+!jobs/finetune/src/hosted.py

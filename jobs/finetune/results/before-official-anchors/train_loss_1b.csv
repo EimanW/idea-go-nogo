@@ -1,0 +1,4 @@
+iteration,split,loss
+1,val,2.499
+10,train,0.712
+20,train,0.258
