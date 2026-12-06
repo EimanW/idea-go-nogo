@@ -14,8 +14,9 @@ RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.l
     && cp -a /usr/local/bin/python /usr/local/bin/python3 /usr/local/bin/python3.12 /runtime/usr/local/bin/ \
     && cp -a /usr/local/lib/libpython3.12.so.1.0 /usr/local/lib/python3.12 /runtime/usr/local/lib/ \
     && rm -rf /runtime/usr/local/lib/python3.12/site-packages \
+    && rm /runtime/usr/local/lib/python3.12/lib-dynload/_sqlite3*.so \
     && cd /tmp/kb-debs \
-    && apt-get download zlib1g libffi8 libbz2-1.0 liblzma5 libsqlite3-0 \
+    && apt-get download zlib1g libffi8 libbz2-1.0 liblzma5 \
     && for package in *.deb; do \
         dpkg-deb --extract "$package" /runtime; \
         name="$(dpkg-deb --field "$package" Package)"; \
