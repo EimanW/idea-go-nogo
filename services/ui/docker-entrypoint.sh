@@ -21,7 +21,7 @@ case "$DNS_RESOLVER" in
 esac
 
 printf 'window.__CONFIG__ = { API_BASE_URL: "%s" };\n' "$API_BASE_URL" \
-    > /usr/share/nginx/html/config.js
+    > /tmp/idea-ui-config.js
 export GATEWAY_UPSTREAM DNS_RESOLVER
 envsubst '${GATEWAY_UPSTREAM} ${DNS_RESOLVER}' < /etc/nginx/app.conf.template \
     > /tmp/idea-ui.conf

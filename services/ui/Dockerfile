@@ -12,12 +12,11 @@ RUN apk upgrade --no-cache \
     && apk add --no-cache 'nginx>=1.30.8-r1' gettext-envsubst \
     && addgroup -S -g 10001 web \
     && adduser -S -D -H -u 10001 -G web web \
-    && mkdir -p /usr/share/nginx/html \
-    && chown 10001:10001 /usr/share/nginx/html
-COPY --from=build --chown=10001:10001 /app/dist /usr/share/nginx/html
-COPY nginx.conf.template /etc/nginx/app.conf.template
-COPY nginx-main.conf /etc/nginx/platform.conf
-COPY docker-entrypoint.sh /entrypoint.sh
+    && mkdir -p /usr/share/nginx/html
+COPY --from=build --chown=0:0 /app/dist /usr/share/nginx/html
+COPY --chown=0:0 --chmod=0444 nginx.conf.template /etc/nginx/app.conf.template
+COPY --chown=0:0 --chmod=0444 nginx-main.conf /etc/nginx/platform.conf
+COPY --chown=0:0 --chmod=0444 docker-entrypoint.sh /entrypoint.sh
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/bin/sh", "/entrypoint.sh"]

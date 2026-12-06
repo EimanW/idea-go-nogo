@@ -16,6 +16,7 @@ server {
     }
 
     location = /config.js {
+        alias /tmp/idea-ui-config.js;
         add_header Cache-Control "no-store";
     }
 
