@@ -72,14 +72,15 @@ def test_decision_threshold_and_floor_edges(config: VerdictConfig) -> None:
     assert _classify(50, scores, config) == ("PIVOT", Dimension.DEMAND_PAIN)
     assert _classify(49.9, scores, config) == ("NO-GO", Dimension.DEMAND_PAIN)
 
+    floor = config.thresholds.floor
     at_floor = [
-        score.model_copy(update={"score": 1.5})
+        score.model_copy(update={"score": floor})
         if score.dimension == Dimension.DEMAND_PAIN
         else score.model_copy(update={"score": 5.0})
         for score in scores
     ]
     below_floor = [
-        score.model_copy(update={"score": 1.4})
+        score.model_copy(update={"score": floor - 0.1})
         if score.dimension == Dimension.DEMAND_PAIN
         else score.model_copy(update={"score": 5.0})
         for score in scores
