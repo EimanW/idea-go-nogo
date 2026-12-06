@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import re
 from threading import Condition
 from typing import Protocol
+from urllib.parse import urlencode
 
 import httpx
 
@@ -701,7 +702,7 @@ class FakeOrchestratorClient:
         )
 
 
-class HttpOrchestratorClient:
+class RealOrchestratorClient:
     def __init__(self, base_url: str, timeout_seconds: float = 10.0) -> None:
         self._base_url = base_url.rstrip("/")
         self._timeout = httpx.Timeout(timeout_seconds)
@@ -711,7 +712,8 @@ class HttpOrchestratorClient:
         self, method: str, path: str, payload: dict[str, object] | None = None
     ) -> dict[str, object]:
         last_error: Exception | None = None
-        for attempt in range(2):
+        attempts = 2 if method == "GET" or path in {"/runs/validate", "/runs/discover"} else 1
+        for attempt in range(attempts):
             try:
                 response = self._client.request(
                     method, f"{self._base_url}{path}", json=payload
@@ -723,7 +725,7 @@ class HttpOrchestratorClient:
                 return body
             except (httpx.TransportError, httpx.HTTPStatusError) as exc:
                 last_error = exc
-                if attempt == 1 or (
+                if attempt == attempts - 1 or (
                     isinstance(exc, httpx.HTTPStatusError)
                     and exc.response.status_code < 500
                 ):
@@ -731,16 +733,21 @@ class HttpOrchestratorClient:
         raise RuntimeError("Orchestrator request failed") from last_error
 
     def start_discover(
-        self, run_id: str, user_id: str, query: str
+        self, run_id: str, user_id: str, query: str, *,
+        profile: StudentProfile | None = None, profile_version: int = 1,
     ) -> dict[str, object]:
         return self._request(
             "POST",
             "/runs/discover",
-            {"run_id": run_id, "user_id": user_id, "query": query},
+            {"run_id": run_id, "user_id": user_id, "query": query,
+             "profile": profile.model_dump(mode="json") if profile else None,
+             "profile_version": profile_version},
         )
 
     def start_validate(
-        self, run_id: str, user_id: str, idea_id: str, idea_text: str
+        self, run_id: str, user_id: str, idea_id: str, idea_text: str, *,
+        title: str = "My idea", version: int = 1,
+        profile: StudentProfile | None = None, profile_version: int = 1,
     ) -> dict[str, object]:
         return self._request(
             "POST",
@@ -750,11 +757,18 @@ class HttpOrchestratorClient:
                 "user_id": user_id,
                 "idea_id": idea_id,
                 "idea_text": idea_text,
+                "title": title, "version": version, "profile_version": profile_version,
+                "profile": profile.model_dump(mode="json") if profile else None,
             },
         )
 
     def get_run(self, run_id: str) -> dict[str, object] | None:
-        return self._request("GET", f"/runs/{run_id}")
+        try:
+            return self._request("GET", f"/runs/{run_id}")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                return None
+            raise
 
     def stream_events(self, run_id: str) -> Iterator[StreamEvent]:
         for attempt in range(2):
@@ -794,9 +808,14 @@ class HttpOrchestratorClient:
     def approve(self, run_id: str, approve: bool) -> dict[str, object]:
         return self._request("POST", f"/runs/{run_id}/approve", {"approve": approve})
 
-    def challenge(self, idea_id: str, claim_id: str) -> dict[str, object]:
+    def challenge(
+        self, idea_id: str, claim_id: str, *, version: int | None = None,
+        run_id: str | None = None,
+    ) -> dict[str, object]:
+        query = "?" + urlencode({"run_id": run_id}) if run_id else ""
         return self._request(
-            "POST", f"/ideas/{idea_id}/challenge", {"claim_id": claim_id}
+            "POST", f"/ideas/{idea_id}/challenge{query}",
+            {"claim_id": claim_id, "version": version},
         )
 
     def whatif(
@@ -805,10 +824,12 @@ class HttpOrchestratorClient:
         version: int,
         dimension: Dimension,
         new_score: float,
+        *, run_id: str | None = None,
     ) -> Verdict:
+        query = "?" + urlencode({"run_id": run_id}) if run_id else ""
         body = self._request(
             "POST",
-            f"/ideas/{idea_id}/whatif",
+            f"/ideas/{idea_id}/whatif{query}",
             {
                 "version": version,
                 "dimension": dimension.value,
@@ -819,3 +840,6 @@ class HttpOrchestratorClient:
 
     def close(self) -> None:
         self._client.close()
+
+
+HttpOrchestratorClient = RealOrchestratorClient

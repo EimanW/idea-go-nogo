@@ -20,7 +20,7 @@ def test_trace_round_trip(tmp_path: Path) -> None:
 
 def test_budget_reservation_is_atomic_and_extension_is_bounded() -> None:
     budget = Budget(RunLimits.load(Path("config/orchestration.json")))
-    budget.reserve(Allowance(pages=12, steps=1))
+    budget.reserve(Allowance(pages=5, steps=1))
     with pytest.raises(BudgetExceeded):
         budget.reserve(Allowance(pages=1, steps=3))
     assert budget.used.steps == 1

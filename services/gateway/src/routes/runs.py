@@ -14,7 +14,7 @@ from ..api_models import (
     ValidateRequest,
 )
 from ..auth import current_user
-from ..downstream import DownstreamClient
+from ..downstream import DownstreamClient, RealOrchestratorClient
 from ..models import User
 from ..services.gateway import GatewayService
 
@@ -69,6 +69,10 @@ def build_runs_router(
 
         def stream() -> Iterator[str]:
             for event in downstream.stream_events(run_id):
+                if isinstance(downstream, RealOrchestratorClient) and event.type in {"done", "error"}:
+                    snapshot = service.get_run(run_id, user.id)
+                    if event.type == "done":
+                        event.detail = {"status": snapshot["status"], "result": snapshot["result"]}
                 yield f"data: {json.dumps(event.model_dump(mode='json'))}\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream")

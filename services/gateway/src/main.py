@@ -12,7 +12,7 @@ from slowapi.extension import _rate_limit_exceeded_handler
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .auth import AuthenticationService
-from .downstream import DownstreamClient, FakeOrchestratorClient, HttpOrchestratorClient
+from .downstream import DownstreamClient, FakeOrchestratorClient, RealOrchestratorClient
 from .middleware import BodySizeLimitMiddleware, MetricsMiddleware
 from .repositories import (
     DatabaseRepository,
@@ -132,7 +132,7 @@ def create_app(
             active_downstream = (
                 FakeOrchestratorClient(active_settings.run_budget_usd)
                 if active_settings.fake_downstream
-                else HttpOrchestratorClient(active_settings.orchestrator_url)
+                else RealOrchestratorClient(active_settings.orchestrator_url)
             )
         if active_readiness is None and database is not None and isinstance(
             active_cache, RedisCacheRepository
@@ -155,7 +155,7 @@ def create_app(
         try:
             yield
         finally:
-            if isinstance(active_downstream, HttpOrchestratorClient):
+            if isinstance(active_downstream, RealOrchestratorClient):
                 active_downstream.close()
             if isinstance(active_cache, RedisCacheRepository):
                 active_cache.close()
