@@ -1,4 +1,4 @@
-FROM python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e AS builder
+FROM python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f AS builder
 WORKDIR /build
 COPY shared/schemas/ shared/schemas/
 COPY services/kb/requirements.txt .
@@ -6,7 +6,7 @@ RUN python -m pip install --no-cache-dir --prefix=/install -r requirements.txt .
 COPY services/kb/src/model.py services/kb/src/provision.py ./model_setup/
 RUN PYTHONPATH=/install/lib/python3.12/site-packages python -m model_setup.provision /models/minilm
 
-FROM python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc073e65bf6523ebd7dcbeb23564e
+FROM python:3.12.14-slim-trixie@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f
 WORKDIR /app
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libgomp1 \
