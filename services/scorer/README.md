@@ -37,6 +37,30 @@ Model files and release parts stay under the ignored model directory. The Docker
 
 Actual HTTP outputs, CPU/memory measurements and Kubernetes sizing rationale will be recorded in jobs/finetune/results/container_demo.md and this README after the model is exported and served. Do not treat synthetic evidence as externally verified facts or bypass M11's evidence gates.
 
+## Image hardening and vulnerability scan
+
+The image is a two-stage build. The builder stage compiles llama-cpp-python into a virtualenv. The runtime stage is a fresh `python:3.12-slim` pinned by digest, runs `apt-get upgrade -y`, installs only `libgomp1`, removes pip/setuptools/wheel and the bundled ensurepip wheels, copies in the finished virtualenv, and runs as non-root uid 10001. It has no compiler, git or curl. `MODEL_PATH`, the `/models` volume and the endpoints are unchanged. FastAPI is pinned to 0.165.2, which brings starlette past three HIGH advisories.
+
+Scan command (Trivy 0.x container, vulnerability scanner only, run 2026-12-06):
+
+```sh
+trivy image --severity HIGH,CRITICAL --scanners vuln m10-scorer:local
+# or, without a local install:
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity HIGH,CRITICAL --scanners vuln m10-scorer:local
+```
+
+| Image | HIGH | CRITICAL | Image size |
+|---|---|---|---|
+| Before (single-stage runtime, unpinned base, no apt upgrade) | 57 | 0 | 389 MB |
+| After (this change) | 48 | 0 | about 370 MB |
+
+Why 48 HIGHs remain:
+
+- **47 are Debian 13 OS packages with no fixed version published** (util-linux family: bsdutils, mount, login, libblkid1, libmount1, libuuid1, libsmartcols1, liblastlog2-2; plus libsqlite3-0, libacl1, libncursesw6 and similar). `apt-get upgrade` already installs everything Debian has released. They are not reachable from the scorer, which does not call mount, login or the sqlite library, and the container runs non-root with no shell entry point. Re-scan when Debian ships fixes.
+- **1 is setuptools 70.3.0 (CVE-2025-47273, fixed in 78.1.1).** `find` shows no setuptools in the final image. The finding comes from a base-image layer record. It is a scanner artefact of the layer history, not an installed package, and the path-traversal needs `PackageIndex`, which is never run here.
+
+Smoke test with the m10 GGUF mounted: `/health` and `/ready` return 200, and a real captured scoring request returns the same score, confidence and citation as the old image. The minimal `curl` sample above can abstain (`score: null`) because its evidence does not support a score. That is expected and identical on both images.
+
 ## Reproducing Llama 3 GGUF conversion
 
 MLX's native exporter can write legacy tokenizer metadata for Llama 3.2. The export step checks for BPE merges and tries the llama.cpp converter from the pinned llama-cpp-python source distribution when needed. Run these from the worktree root to prepare it. This isolated environment is for CPU conversion.
