@@ -1,0 +1,13 @@
+**
+!shared/
+!shared/schemas/
+!shared/schemas/pyproject.toml
+!shared/schemas/schemas/
+!shared/schemas/schemas/*.py
+!services/
+!services/verdict/
+!services/verdict/requirements.txt
+!services/verdict/src/
+!services/verdict/src/**/*.py
+!services/verdict/config/
+!services/verdict/config/verdict.yaml
