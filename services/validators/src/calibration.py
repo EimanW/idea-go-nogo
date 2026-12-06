@@ -31,6 +31,20 @@ class FeasibilityEstimate:
     reference: EvidenceItem | None
 
 
+MIN_SHARED_TERMS = 2
+
+
+def analogue_match(title_terms: frozenset[str] | set[str], domain: frozenset[str] | set[str],
+                   quote_terms: frozenset[str] | set[str]) -> bool:
+    """An implementation analogue needs two non-trivial shared terms, one from the title.
+
+    The second term may come from the description. A single generic title word never
+    qualifies, even when the title has only one non-trivial word.
+    """
+    shared = domain & quote_terms
+    return len(shared) >= MIN_SHARED_TERMS and bool(title_terms & shared)
+
+
 def estimate_feasibility(
     title: str, description: str, available_hours: float, evidence: list[EvidenceItem],
 ) -> FeasibilityEstimate:
@@ -38,11 +52,12 @@ def estimate_feasibility(
     # shared by unrelated student projects.
     scoped = f"{title} {description}"[:4000]
     hours = 40 + sum(cost for cost, pattern in SCOPE_HOURS if pattern.search(scoped))
-    domain = keywords(title) - UNSCOPED_TERMS
+    title_terms = keywords(title) - UNSCOPED_TERMS
+    domain = title_terms | (keywords(description) - UNSCOPED_TERMS)
     reference = next((
         item for item in evidence
         if (item.source.casefold() == "github" or IMPLEMENTATION.search(item.quote))
-        and domain and len(domain & keywords(item.quote)) >= min(2, len(domain))
+        and analogue_match(title_terms, domain, keywords(item.quote))
     ), None)
     return FeasibilityEstimate(hours, available_hours, reference)
 
