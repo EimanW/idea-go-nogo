@@ -51,6 +51,7 @@ def main() -> int:
     parser.add_argument("--labels", type=Path, default=ROOT / "eval/labelled")
     parser.add_argument("--baseline-config", type=Path)
     parser.add_argument("--candidate-t-go", type=float, default=72)
+    parser.add_argument("--candidate-t-no", type=float, default=52)
     parser.add_argument("--result", type=Path, default=ROOT / "eval/results/tuning.json")
     parser.add_argument("--report", type=Path, default=ROOT / "eval/labelled/tuning_results.md")
     args = parser.parse_args()
@@ -59,36 +60,50 @@ def main() -> int:
     if len(records) != len(references) or {row.idea_id for row in records} != references.keys():
         parser.error("observations must contain exactly one row for every labelled idea")
     baseline = load_config(args.baseline_config)
-    candidate = VerdictConfig.model_validate({
-        **baseline.model_dump(),
-        "thresholds": {**baseline.thresholds.model_dump(), "T_go": args.candidate_t_go},
-    })
     before = evaluate(records, references, baseline)
-    trial = evaluate(records, references, candidate)
-    # Require improvement on tune, followed by confirmation on the existing holdout.
-    improves_tune = (
-        trial["splits"]["tune"]["false_gos"] < before["splits"]["tune"]["false_gos"]
-        and trial["splits"]["tune"]["agreement"] >= before["splits"]["tune"]["agreement"]
+    trials = []
+    for name, threshold in (("T_go", args.candidate_t_go), ("T_no", args.candidate_t_no)):
+        config = VerdictConfig.model_validate({
+            **baseline.model_dump(),
+            "thresholds": {**baseline.thresholds.model_dump(), name: threshold},
+        })
+        trials.append((name, threshold, config, evaluate(records, references, config)))
+
+    def quality(report: dict[str, Any], split: str) -> tuple[int, float]:
+        subset = report["splits"][split]
+        return -int(subset["false_gos"]), float(subset["agreement"])
+
+    def no_regression(report: dict[str, Any], split: str) -> bool:
+        candidate_quality = quality(report, split)
+        original_quality = quality(before, split)
+        return all(new >= old for new, old in zip(candidate_quality, original_quality, strict=True))
+
+    # Pick using the tuning split only, then confirm the single candidate on the holdout.
+    eligible = [trial for trial in trials if no_regression(trial[3], "tune")
+                and quality(trial[3], "tune") > quality(before, "tune")]
+    best = max(eligible, key=lambda trial: quality(trial[3], "tune"), default=None)
+    accepted = best if best is not None and no_regression(best[3], "holdout") else None
+    selected = accepted[2] if accepted else baseline
+    after = accepted[3] if accepted else before
+    descriptions = "\n".join(
+        f"- `{name}` {getattr(baseline.thresholds, name):g} → {threshold:g}: "
+        f"{trial['agreement']:.1%} overall agreement, {trial['false_gos']} false GOs."
+        for name, threshold, _, trial in trials
     )
-    confirms_holdout = (
-        trial["splits"]["holdout"]["false_gos"] <= before["splits"]["holdout"]["false_gos"]
-        and trial["splits"]["holdout"]["agreement"] >= before["splits"]["holdout"]["agreement"]
-    )
-    apply = improves_tune and confirms_holdout
-    after = trial if apply else before
-    selected = candidate if apply else baseline
     write_json(args.result, {
-        "before": before, "candidate": trial, "after": after,
+        "before": before, "after": after,
+        "candidates": {name: {"threshold": threshold, "report": trial}
+                       for name, threshold, _, trial in trials},
         "initial_thresholds": baseline.thresholds.model_dump(mode="json"),
-        "candidate_thresholds": candidate.thresholds.model_dump(mode="json"),
         "selected_thresholds": selected.thresholds.model_dump(mode="json"),
-        "candidate_selected": apply,
+        "candidate_selected": accepted[0] if accepted else None,
     })
-    reason = (
-        "The candidate reduced false GOs on the tuning subset and passed the holdout checks."
-        if apply else
-        "The candidate did not meet the required combination of fewer tuning false GOs and stable agreement."
-    )
+    if accepted:
+        reason = f"The {accepted[0]} candidate improved tuning results and passed the holdout checks."
+    elif best:
+        reason = "The candidate selected on the tuning subset did not pass the holdout checks."
+    else:
+        reason = "Neither candidate improved the tuning subset without a regression in agreement or false GOs."
     scored = sum("scorer" in row.tools_succeeded for row in records)
     args.report.write_text(f"""# Verdict tuning
 
@@ -110,15 +125,17 @@ Accuracy {after['agreement']:.1%}. **False GOs: {after['false_gos']}**.
 
 ## Configuration decision
 
-Tested a single change to `T_go` from {baseline.thresholds.T_go:g} to {candidate.thresholds.T_go:g}.
+Tested two separate, two-point threshold changes.
+
+{descriptions}
+
 {reason}
-The selected `T_go` is {selected.thresholds.T_go:g}. The candidate by itself reached
-{trial['agreement']:.1%} agreement and {trial['false_gos']} false GOs. `T_no`, floor and weights
-use the existing versioned configuration.
+Selected `T_go={selected.thresholds.T_go:g}` and `T_no={selected.thresholds.T_no:g}`.
+The floor and weights use the existing versioned configuration.
 
 The fixed split has {before['splits']['tune']['cases']} tuning cases and
 {before['splits']['holdout']['cases']} holdout cases. Coverage and draft labels limit what this
-experiment can establish. Re-evaluate the predeclared candidate after independent labels and
+experiment can establish. Re-evaluate the same candidates after independent labels and
 better source coverage, then validate any change on another held-out set.
 """)
     return 0
