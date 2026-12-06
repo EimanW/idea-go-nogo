@@ -40,7 +40,7 @@
   },
   "ci_snapshot": {
     "dataset": "eval/retrieval/cc-by-sa-4.0.jsonl",
-    "dataset_sha256": "14efb2dde54aab0a973c75dcb47fac7b6c0aad6e07b98a973ffd0d32f6f73842e",
+    "dataset_sha256": "14efb2dde54aab0a973c75dcb47fa7b6c0aad6e07b98a973ffd0d32f6f73842e",
     "sha256": "4f299342f49288438b70a27ec5845b757ecc911cbee15346fcded36350085cb1",
     "cards": 130,
     "license": "CC BY-SA 4.0"

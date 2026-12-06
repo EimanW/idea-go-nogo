@@ -62,7 +62,7 @@ jobs:
       - run: python -m services.kb.src.provision "$KB_MODEL_DIR"
       - name: Ingest the pinned licensed corpus using real embeddings
         run: |
-          echo '14efb2dde54aab0a973c75dcb47fac7b6c0aad6e07b98a973ffd0d32f6f73842e  eval/retrieval/cc-by-sa-4.0.jsonl' | sha256sum --check
+          echo '14efb2dde54aab0a973c75dcb47fa7b6c0aad6e07b98a973ffd0d32f6f73842e  eval/retrieval/cc-by-sa-4.0.jsonl' | sha256sum --check
           python -m jobs.ingestion snapshot eval/retrieval/cc-by-sa-4.0.jsonl \
             --output /tmp/kb-eval/corpus.json --report /tmp/kb-eval/normalization.json
           python -m jobs.ingestion apply /tmp/kb-eval/corpus.json \

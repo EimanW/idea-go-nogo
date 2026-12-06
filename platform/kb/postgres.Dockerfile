@@ -9,7 +9,10 @@ RUN apk add --no-cache build-base curl \
     && make -C /tmp/vector with_llvm=no DESTDIR=/install install
 
 FROM postgres:16.13-alpine@sha256:4e6e670bb069649261c9c18031f0aded7bb249a5b6664ddec29c013a89310d50
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache \
+    && apk add --no-cache su-exec \
+    && sed -i 's/exec gosu postgres/exec su-exec postgres/' /usr/local/bin/docker-entrypoint.sh \
+    && rm /usr/local/bin/gosu
 COPY --from=builder /install/usr/local/lib/postgresql/vector.so /usr/local/lib/postgresql/
 COPY --from=builder /install/usr/local/share/postgresql/extension/vector* /usr/local/share/postgresql/extension/
 # The upstream entrypoint drops to postgres before starting the server.
