@@ -185,20 +185,30 @@ async def find_gaps(calls: Calls, query: str, interests: list[str], now: datetim
     cards = await inventory(calls, step, tags)
     niches = cluster(cards, now)
     relevant = keywords(query) - QUERY_FILLER
-    ranked = sorted(
-        [niche for niche in niches if tags or keywords(niche.name) & relevant],
-        key=lambda niche: (
+    relevant_niches = [niche for niche in niches if keywords(niche.name) & relevant]
+    ranked = sorted(relevant_niches, key=lambda niche: (
         -len(keywords(niche.name) & relevant), niche.label == "saturated", -len(niche.members), niche.name,
     ))
+    topics: list[tuple[str, str | None, float]] = []
+    for tag in tags:
+        matching = [item for item in cards if tag in item.card.niche_tags]
+        if matching:
+            _, _, growth = trend(matching, now)
+            topics.append((tag.replace("-", " "), tag, growth))
+    if not topics:
+        topics = [(niche.name, None, niche.growth) for niche in ranked[:5]]
     gaps: list[Gap] = []
-    for niche in ranked[:5]:
+    for name, tag, growth in topics:
+        payload: dict[str, object] = {"query": f"{name} {query}"[:500], "k": 10}
+        if tag is not None:
+            payload["niches"] = [tag]
         evidence = await calls.request(
             "gap_analysis", "kb", "/search", search_results, parent=step, pages=1,
-            payload={"query": f"{niche.name} {query}"[:500], "k": 10},
+            payload=payload,
         )
         clean = sanitize_evidence(calls, step, evidence or [])
         if clean:
-            gaps.append(Gap(niche.name, tuple(clean), niche.growth))
+            gaps.append(Gap(name, tuple(clean), growth))
     calls.trace.record("analyst", parent=step, output={
         "inventory_tags": tags,
         "niches": [niche.report() for niche in niches],
