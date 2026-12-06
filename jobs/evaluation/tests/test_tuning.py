@@ -182,6 +182,18 @@ def test_evaluate_rejects_empty_holdout_split(tmp_path: Path) -> None:
 
 
 def test_draft_tuning_blocks_promotion_and_uses_utf8(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    labels_dir = tmp_path / "labels"
+    labels_dir.mkdir()
+    ideas_src = Path("eval/labelled/ideas.jsonl").read_text(encoding="utf-8")
+    (labels_dir / "ideas.jsonl").write_text(ideas_src, encoding="utf-8")
+    lines = ["id,idea,profile,draft_verdict,eiman_verdict,sulaim_verdict,final_verdict,notes"]
+    for raw in ideas_src.splitlines():
+        if not raw.strip():
+            continue
+        item = json.loads(raw)
+        lines.append(f"{item['id']},x,x,{item['draft_verdict']},,,,")
+    (labels_dir / "labelling_sheet.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
     result_path = tmp_path / "tuning.json"
     report_path = tmp_path / "tuning_results.md"
     selected_path = tmp_path / "selected.yaml"
@@ -192,6 +204,8 @@ def test_draft_tuning_blocks_promotion_and_uses_utf8(tmp_path: Path, monkeypatch
         [
             "verdict_tuning",
             str(captures / "observations.json"),
+            "--labels",
+            str(labels_dir),
             "--baseline-config",
             str(captures / "baseline-config.yaml"),
             "--previous-report",

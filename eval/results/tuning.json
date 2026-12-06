@@ -1,8 +1,18 @@
 {
+  "label_mode": "final_human",
+  "provisional": false,
+  "promotion_allowed": true,
+  "promotion_blocked_reason": null,
+  "cohort_cases": 30,
+  "tune_cases": 20,
+  "holdout_cases": 10,
   "previous_pipeline": {
-    "cases": 30,
-    "agreement": 0.3,
-    "false_gos": 0,
+    "labels": [
+      "GO",
+      "PIVOT",
+      "NO-GO",
+      "INSUFFICIENT_EVIDENCE"
+    ],
     "confusion_matrix": {
       "GO": {
         "GO": 0,
@@ -28,6 +38,15 @@
         "NO-GO": 0,
         "INSUFFICIENT_EVIDENCE": 3
       }
+    },
+    "cases": 30,
+    "agreement": 0.3,
+    "false_gos": 0,
+    "label_mode": "final_human",
+    "recomputed_from_draft_report": true,
+    "original_label_counts": {
+      "draft": 30,
+      "final": 0
     }
   },
   "uncalibrated_full_corpus": {
@@ -66,7 +85,8 @@
     "cases": 30,
     "agreement": 0.3,
     "false_gos": 0,
-    "draft_labels": 30,
+    "draft_labels": 0,
+    "final_labels": 30,
     "splits": {
       "tune": {
         "labels": [
@@ -180,7 +200,8 @@
     "cases": 30,
     "agreement": 0.3,
     "false_gos": 0,
-    "draft_labels": 30,
+    "draft_labels": 0,
+    "final_labels": 30,
     "splits": {
       "tune": {
         "labels": [
@@ -294,7 +315,8 @@
     "cases": 30,
     "agreement": 0.43333333333333335,
     "false_gos": 0,
-    "draft_labels": 30,
+    "draft_labels": 0,
+    "final_labels": 30,
     "splits": {
       "tune": {
         "labels": [
@@ -373,6 +395,12 @@
     }
   },
   "tune_candidate": {
+    "T_go_delta": 0,
+    "T_no_delta": 0,
+    "floor_delta": -0.5,
+    "weight_shift": "none"
+  },
+  "holdout_candidate": {
     "T_go_delta": 0,
     "T_no_delta": 0,
     "floor_delta": -0.5,
