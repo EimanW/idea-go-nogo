@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: tools}
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels: {app: tools}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tools
+          image: idea-tools
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: REDIS_URL, value: "redis://redis:6379/0"}
+            - {name: TOOLS_CACHE_TTL_SECONDS, value: "300"}
+            - name: TOOLS_USE_GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef: {name: acquisition-provider-credentials, key: TOOLS_USE_GITHUB_TOKEN, optional: true}
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef: {name: acquisition-provider-credentials, key: GITHUB_TOKEN, optional: true}
+            - name: TOOLS_STACKEXCHANGE_KEY
+              valueFrom:
+                secretKeyRef: {name: acquisition-provider-credentials, key: TOOLS_STACKEXCHANGE_KEY, optional: true}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 2
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tools
+spec:
+  selector: {app: tools}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scouts
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: scouts}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: scouts}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: scouts
+          image: idea-scouts
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: TOOLS_URL, value: "http://tools:8000"}
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            timeoutSeconds: 2
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scouts
+spec:
+  selector: {app: scouts}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

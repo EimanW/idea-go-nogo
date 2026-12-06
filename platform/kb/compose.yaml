@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: idea-postgres-vector:${IMAGE_TAG:?set IMAGE_TAG to the commit SHA}
+    build:
+      context: ../..
+      dockerfile: platform/kb/postgres.Dockerfile
+    environment:
+      POSTGRES_DB: kb
+      POSTGRES_USER: kb
+      POSTGRES_PASSWORD: ${KB_COMPOSE_DB_PASSWORD:?set KB_COMPOSE_DB_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U kb -d kb"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - kb-pgdata:/var/lib/postgresql/data
+    networks: [kb-data]
+  kb:
+    image: idea-kb:${IMAGE_TAG:?set IMAGE_TAG to the commit SHA}
+    build:
+      context: ../..
+      dockerfile: services/kb/Dockerfile
+    environment:
+      KB_DATABASE_URL: ${KB_COMPOSE_DATABASE_URL:?set KB_COMPOSE_DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${KB_HTTP_PORT:-18086}:8000"
+    read_only: true
+    networks: [kb-data]
+  ingestion:
+    profiles: [jobs]
+    image: idea-kb:${IMAGE_TAG:?set IMAGE_TAG to the commit SHA}
+    command: [python, -m, jobs.ingestion, collect-export, /acquisition/records.jsonl]
+    environment:
+      KB_DATABASE_URL: ${KB_COMPOSE_DATABASE_URL:?set KB_COMPOSE_DATABASE_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${KB_ACQUISITION_DIR:-../../.cache/sulaim/acquisition/bulk}
+        target: /acquisition
+        read_only: true
+    read_only: true
+    networks: [kb-data]
+volumes:
+  kb-pgdata:
+networks:
+  kb-data:
+    internal: true

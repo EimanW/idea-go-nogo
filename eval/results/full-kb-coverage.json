@@ -1,0 +1,52 @@
+{
+  "cards": 2540,
+  "active_chunks": 3272,
+  "ingestion_runs": {
+    "passed": 1
+  },
+  "new_cards": 2540,
+  "updated_cards": 0,
+  "sources": [
+    {
+      "source": "github",
+      "cards": 707,
+      "records": 708,
+      "latest_published_at": "2026-11-07T11:47:18Z",
+      "latest_fetched_at": "2026-12-06T09:20:44.758210Z",
+      "stale_records": 0
+    },
+    {
+      "source": "hackernews",
+      "cards": 851,
+      "records": 899,
+      "latest_published_at": "2026-12-04T14:03:11Z",
+      "latest_fetched_at": "2026-12-06T09:17:31.847039Z",
+      "stale_records": 0
+    },
+    {
+      "source": "stackexchange",
+      "cards": 997,
+      "records": 997,
+      "latest_published_at": "2026-11-18T11:58:51Z",
+      "latest_fetched_at": "2026-12-06T09:17:56.962599Z",
+      "stale_records": 0
+    }
+  ],
+  "niche_tag_count": 2180,
+  "snapshot_sha256": "cfb2d4b88dad741671ab3ae083302106dab62602c4a96b1bc7807e09384026da",
+  "inputs": [
+    {
+      "name": "bulk.jsonl",
+      "record_count": 2650,
+      "sha256": "86df8200fd84cc1bfca80fc7969e65f4aaf7b25d45c505d87c20af698b85abd4"
+    },
+    {
+      "name": "pilot.jsonl",
+      "record_count": 99,
+      "sha256": "54b2f720005f2015188c2446d0f14700d687b3486c908b7d337a24873f9bd442"
+    }
+  ],
+  "origin_dev_revision": "0631e19",
+  "original_manifest_sha256": "e209b1c6eca1c0380293b83f27cbed0c97d48aeb45d60bcbbacbf05d3e316c6e",
+  "provenance": "Fresh collection with the documented M5 bulk and pilot recipes. The original checksum-matched exports were not tracked or present locally."
+}

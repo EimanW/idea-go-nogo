@@ -1,0 +1,9 @@
+fastapi==0.165.2
+httpx==0.28.1
+numpy==2.4.4
+onnxruntime==1.24.4
+psycopg[binary]==3.2.9
+pydantic==2.11.5
+starlette==1.10.0
+tokenizers==0.22.2
+uvicorn==0.34.2

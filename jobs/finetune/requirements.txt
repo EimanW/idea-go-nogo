@@ -1,0 +1,7 @@
+mlx-lm==0.32.2
+pydantic==2.14.4
+pytest==9.2.0
+matplotlib==3.11.2
+ruff==0.17.6
+mypy==2.4.1
+fastapi==0.115.12

@@ -230,3 +230,18 @@ models/
 .venv/
 node_modules/
 *.tsbuildinfo
+
+# M10 local weights and logs
+services/finetune/adapters/
+services/finetune/models/
+services/finetune/logs/*.log
+*.gguf
+
+# Official M10 layout
+jobs/finetune/adapters/
+jobs/finetune/models/
+jobs/finetune/logs/*.log
+
+/traces/
+/logs/
+/phase4-evidence/

@@ -1,0 +1,29 @@
+thresholds:
+  T_go: 70.0
+  T_no: 50.0
+  floor: 1.0
+  min_confidence: 0.5
+weights:
+  startup:
+    demand_pain: 25.0
+    competition: 20.0
+    differentiation: 20.0
+    feasibility: 15.0
+    risk: 15.0
+    learning: 5.0
+  portfolio:
+    demand_pain: 15.0
+    competition: 15.0
+    differentiation: 15.0
+    feasibility: 25.0
+    risk: 10.0
+    learning: 20.0
+  course_project:
+    demand_pain: 10.0
+    competition: 10.0
+    differentiation: 15.0
+    feasibility: 35.0
+    risk: 10.0
+    learning: 20.0
+engine_version: m11@v1
+weights_version: w1

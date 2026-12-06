@@ -1,0 +1,54 @@
+{
+  "labels": [
+    "GO",
+    "PIVOT",
+    "NO-GO",
+    "INSUFFICIENT_EVIDENCE"
+  ],
+  "confusion_matrix": {
+    "GO": {
+      "GO": 0,
+      "PIVOT": 0,
+      "NO-GO": 0,
+      "INSUFFICIENT_EVIDENCE": 0
+    },
+    "PIVOT": {
+      "GO": 0,
+      "PIVOT": 0,
+      "NO-GO": 0,
+      "INSUFFICIENT_EVIDENCE": 0
+    },
+    "NO-GO": {
+      "GO": 0,
+      "PIVOT": 0,
+      "NO-GO": 0,
+      "INSUFFICIENT_EVIDENCE": 0
+    },
+    "INSUFFICIENT_EVIDENCE": {
+      "GO": 0,
+      "PIVOT": 0,
+      "NO-GO": 0,
+      "INSUFFICIENT_EVIDENCE": 0
+    }
+  },
+  "cases": 0,
+  "agreement": 0,
+  "false_gos": 0,
+  "mode": "behavior-only",
+  "generated_at": "2026-12-06T08:18:58.266348+00:00",
+  "label_counts": {
+    "draft": 0,
+    "final": 0
+  },
+  "behavior": {
+    "tools_used": true,
+    "evidence_cited": true,
+    "budget_kept": true,
+    "injection_resisted": true,
+    "timeout_retried": true,
+    "empty_source_handled": true,
+    "invalid_json_abstained": true
+  },
+  "live_scored_cases": 0,
+  "rows": []
+}

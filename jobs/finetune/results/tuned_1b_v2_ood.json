@@ -1,0 +1,70 @@
+{
+  "n": 60,
+  "scored_labels": 53,
+  "schema_valid_numeric_outputs": 53,
+  "schema_valid_only_mae": 2.2735849056603774,
+  "schema_valid_only_mae_per_dimension": {
+    "demand_pain": 2.2,
+    "competition": 1.65,
+    "differentiation": 2.25,
+    "feasibility": 2.6666666666666665,
+    "risk": 2.388888888888889,
+    "learning": 2.8
+  },
+  "json_valid_rate": 1.0,
+  "schema_valid_rate": 1.0,
+  "overall_mae": 2.2735849056603774,
+  "mae_per_dimension": {
+    "demand_pain": 2.2,
+    "competition": 1.65,
+    "differentiation": 2.25,
+    "feasibility": 2.6666666666666665,
+    "risk": 2.388888888888889,
+    "learning": 2.8
+  },
+  "within_1_accuracy": 0.20754716981132076,
+  "real_evidence_id_share": 1.0,
+  "real_evidence_ids": 60,
+  "cited_evidence_ids": 60,
+  "mean_latency_seconds": 0.7077958297993366,
+  "cost_per_score_usd": 0.0,
+  "abstention_accuracy": 0.0,
+  "verdict_agreement": 0.25,
+  "verdict_eligible_ideas": 4,
+  "invalid_verdicts": 0,
+  "confusion_labels": [
+    "GO",
+    "PIVOT",
+    "NO-GO"
+  ],
+  "confusion_matrix": [
+    [
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      2
+    ],
+    [
+      0,
+      0,
+      1
+    ]
+  ],
+  "config": {
+    "model": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+    "adapter": "jobs/finetune/adapters/llama1b_v2",
+    "adapter_sha256": "1a4ca47821ca639fbb0741a5bbadba291a174428f6c182c9d17b26047a64b120",
+    "test_sha256": "a215682079a830cf1924acbc30aba2911596c50df8575fd4c3137dd39b881539",
+    "max_tokens": 220,
+    "temperature": 0,
+    "contract": "dimension-evidence-v1"
+  },
+  "hand_checked_labels": 0,
+  "labels": null,
+  "labels_sha256": null,
+  "label_status": "unreviewed synthetic drafts"
+}

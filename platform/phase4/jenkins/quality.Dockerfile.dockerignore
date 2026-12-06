@@ -1,0 +1,9 @@
+**
+!requirements-dev.txt
+!services/gateway/requirements.txt
+!services/verdict/requirements.txt
+!services/tools/requirements.txt
+!services/scouts/requirements.txt
+!services/kb/requirements.txt
+!services/orchestrator/requirements.txt
+!shared/schemas/**

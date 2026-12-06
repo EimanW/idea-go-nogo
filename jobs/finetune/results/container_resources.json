@@ -1,0 +1,9 @@
+{
+  "sample_count": 4,
+  "peak_memory_mib": 2587.648,
+  "peak_cpu_cores": 7.9298,
+  "request_memory_mib": 3072,
+  "limit_memory_mib": 3584,
+  "request_cpu_millicores": 4000,
+  "limit_cpu_cores": 8
+}

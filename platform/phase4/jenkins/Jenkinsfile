@@ -1,0 +1,131 @@
+pipeline {
+    agent { label 'phase4-local' }
+
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '12'))
+        timeout(time: 130, unit: 'MINUTES')
+    }
+
+    parameters {
+        choice(name: 'MODE', choices: ['delivery', 'rollback', 'evaluation', 'behavior'],
+               description: 'Pinned local delivery, isolated rollback demo, or configured evaluation')
+    }
+
+    environment {
+        GIT_ALLOW_PROTOCOL = 'file'
+        GIT_TERMINAL_PROMPT = '0'
+        GIT_CONFIG_NOSYSTEM = '1'
+        GIT_CONFIG_GLOBAL = '/dev/null'
+        TRIVY_CACHE_DIR = '/phase4-trivy'
+        DEMO_URL = 'http://idea-validator-control-plane:30080'
+    }
+
+    stages {
+        stage('Pinned checkout') {
+            steps {
+                deleteDir()
+                sh '''
+                    set -eu
+                    git init
+                    mkdir -p .git/hooks phase4-evidence
+                    printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-push
+                    chmod 0755 .git/hooks/pre-push
+                    git config core.hooksPath .git/hooks
+                    git config push.default nothing
+                    git fetch /phase4-source/source.bundle HEAD
+                    git checkout --detach FETCH_HEAD
+                    test "$(git rev-parse HEAD)" = "$(cat /phase4-source/revision)"
+                    test -z "$(git remote)"
+                    printf '%s  %s\n' "$(cat /phase4-source/snapshot)" /phase4-source/candidate.patch | sha256sum -c -
+                    git apply --index /phase4-source/candidate.patch
+                    cp /phase4-source/snapshot phase4-evidence/snapshot
+                    git write-tree | tee phase4-evidence/tree
+                    git rev-parse HEAD | tee phase4-evidence/revision
+                '''
+            }
+        }
+
+        stage('Quality checks') {
+            when { expression { params.MODE == 'delivery' } }
+            steps {
+                sh 'sh scripts/platform/phase4-quality.sh'
+            }
+        }
+
+        stage('Build and tag by commit SHA') {
+            when { expression { params.MODE == 'delivery' } }
+            steps {
+                sh 'PHASE4_SNAPSHOT="$(cat phase4-evidence/snapshot)" python3 scripts/platform/phase4-images.py build'
+            }
+        }
+
+        stage('Vulnerability and secret scans') {
+            when { expression { params.MODE == 'delivery' } }
+            steps {
+                sh 'python3 scripts/platform/phase4-images.py scan'
+            }
+        }
+
+        stage('Push to the local registry') {
+            when { expression { params.MODE == 'delivery' } }
+            steps {
+                sh 'python3 scripts/platform/phase4-images.py publish'
+            }
+        }
+
+        stage('Deploy, readiness and application smoke') {
+            when { expression { params.MODE == 'delivery' } }
+            steps {
+                withCredentials([file(credentialsId: 'phase4-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
+                    sh 'python3 scripts/platform/phase4_deploy.py deploy --origin "$DEMO_URL"'
+                }
+            }
+        }
+
+        stage('Isolated failed rollout and rollback') {
+            when { expression { params.MODE == 'rollback' } }
+            steps {
+                copySuccessfulDeliveryEvidence()
+                withCredentials([file(credentialsId: 'phase4-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
+                    sh 'python3 scripts/platform/phase4_deploy.py failure --origin "$DEMO_URL"'
+                }
+            }
+        }
+
+        stage('Evaluation') {
+            when { expression { params.MODE in ['evaluation', 'behavior'] } }
+            steps {
+                withCredentials([file(credentialsId: 'phase4-kind-kubeconfig', variable: 'IDEA_KUBECONFIG')]) {
+                    sh "python3 scripts/platform/phase4-evaluation.py --mode ${params.MODE}"
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            script {
+                if (params.MODE == 'delivery') {
+                    sh 'cp phase4-evidence/images.json /phase4-records/images.json.tmp && mv /phase4-records/images.json.tmp /phase4-records/images.json'
+                }
+            }
+        }
+        failure {
+            echo 'Delivery failed. No release was promoted. Review archived rollout and rollback evidence.'
+        }
+        always {
+            archiveArtifacts artifacts: 'phase4-evidence/*', allowEmptyArchive: true, fingerprint: true
+        }
+    }
+}
+
+void copySuccessfulDeliveryEvidence() {
+    sh '''
+        set -eu
+        test -s /phase4-records/images.json
+        cp /phase4-records/images.json phase4-evidence/images.json
+        python3 -c 'import json,sys; from pathlib import Path; d=json.loads(Path("phase4-evidence/images.json").read_text()); sys.exit(not all(x["revision"] == Path("phase4-evidence/revision").read_text().strip() and x["snapshot"] == Path("phase4-evidence/snapshot").read_text().strip() for x in d.values()))'
+    '''
+}

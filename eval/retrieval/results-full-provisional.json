@@ -1,0 +1,1546 @@
+{
+  "configurations": {
+    "hybrid": {
+      "elapsed_seconds": 2.268,
+      "meets_threshold": true,
+      "metrics": {
+        "mrr": 0.8,
+        "recall_at_5": 0.825
+      },
+      "per_query": [
+        {
+          "id": "ai-01",
+          "missed_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ],
+          "mrr": 0.0,
+          "query": "How could student teams combine sprint boards and a timeline for dependencies?",
+          "ranked_card_ids": [
+            "card_25ab5f83af45b25988f7b57c",
+            "card_e870f4f9742119e650e8caf6",
+            "card_1b81e61f83517a4acad337c1",
+            "card_5158b9db382609e413560343",
+            "card_e7c4fe8a2e3a35f9075a21ea"
+          ],
+          "ranked_evidence_ids": [
+            "card_25ab5f83af45b25988f7b57c#c8500815670802951448",
+            "card_e870f4f9742119e650e8caf6#c9490917236666822568",
+            "card_1b81e61f83517a4acad337c1#c10498600266365637000",
+            "card_5158b9db382609e413560343#c3184617590762830858",
+            "card_e7c4fe8a2e3a35f9075a21ea#c4186191401745823503"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ]
+        },
+        {
+          "id": "ai-02",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Can a browser extension associate outgoing requests with the tab that initiated them?",
+          "ranked_card_ids": [
+            "card_4c272e7623620e702240464a",
+            "card_c091f39dc18c00a63e8e8d49",
+            "card_e38ecc6a98316ad043816482",
+            "card_36236730f2d073726667de69",
+            "card_83635b53de5429bd184974b1"
+          ],
+          "ranked_evidence_ids": [
+            "card_4c272e7623620e702240464a#c13330653575033919004",
+            "card_c091f39dc18c00a63e8e8d49#c9040079348203028065",
+            "card_e38ecc6a98316ad043816482#c9361477694197429486",
+            "card_36236730f2d073726667de69#c18001464357359794950",
+            "card_83635b53de5429bd184974b1#c6762975546583947891"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4c272e7623620e702240464a"
+          ]
+        },
+        {
+          "id": "ai-03",
+          "missed_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ],
+          "mrr": 0.0,
+          "query": "What tools use note links to make a local research knowledge graph?",
+          "ranked_card_ids": [
+            "card_3bb9c01b3f743836ddf576c0",
+            "card_4e1c230a828cc8890562cbcb",
+            "card_605de9893da43f6a578750be",
+            "card_89ded093e6cdc39e0438b0cd",
+            "card_5b6ce373d14317f93b6b0209"
+          ],
+          "ranked_evidence_ids": [
+            "card_3bb9c01b3f743836ddf576c0#c1528715130182355832",
+            "card_4e1c230a828cc8890562cbcb#c18055644946740104953",
+            "card_605de9893da43f6a578750be#c8892432426252164348",
+            "card_89ded093e6cdc39e0438b0cd#c12021940630085629390",
+            "card_5b6ce373d14317f93b6b0209#c9392936914225083474"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ]
+        },
+        {
+          "id": "ai-04",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "I want my lecture notes to feed flashcards without retyping them",
+          "ranked_card_ids": [
+            "card_fbcd76b0ae219f985da113d2",
+            "card_7f80218ecfb637e0266d1f5a",
+            "card_a5c3869595e60dc791681d56",
+            "card_4d5b0ce68b5e212780a03474",
+            "card_0507c7eaec65a3550eb9162e"
+          ],
+          "ranked_evidence_ids": [
+            "card_fbcd76b0ae219f985da113d2#c9455087325817165553",
+            "card_7f80218ecfb637e0266d1f5a#c7219638035098547078",
+            "card_a5c3869595e60dc791681d56#c16658957211189173060",
+            "card_4d5b0ce68b5e212780a03474#c10750292299751967275",
+            "card_0507c7eaec65a3550eb9162e#c17451573092967180291"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_fbcd76b0ae219f985da113d2"
+          ]
+        },
+        {
+          "id": "ai-05",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
+          "ranked_card_ids": [
+            "card_9e2e41bc732c4a3830170bef",
+            "card_9805bb605f462eb08a0349cf",
+            "card_f2b6d2268df980981b71719d",
+            "card_ed27b97510eb5b3bd0661cc0",
+            "card_1b81e61f83517a4acad337c1"
+          ],
+          "ranked_evidence_ids": [
+            "card_9e2e41bc732c4a3830170bef#c16585997683189188687",
+            "card_9805bb605f462eb08a0349cf#c14785572586842589096",
+            "card_f2b6d2268df980981b71719d#c4150591111261167037",
+            "card_ed27b97510eb5b3bd0661cc0#c5461838183503181814",
+            "card_1b81e61f83517a4acad337c1#c7100573707387047210"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_9e2e41bc732c4a3830170bef"
+          ]
+        },
+        {
+          "id": "ai-06",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find a low-maintenance reporting dashboard that accepts JSON payloads",
+          "ranked_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8",
+            "card_166a542229cc14adabc3ccdc",
+            "card_a2ae4bb61bc51b2a4bd118a0",
+            "card_bcc405ee39416b563c48fe30",
+            "card_5c1e990a4ab8781e9f6d6d5a"
+          ],
+          "ranked_evidence_ids": [
+            "card_b8829b41b8772266e6a5d6d8#c7093337532180942680",
+            "card_a2b9aee6d47615f0f0b69e5e#c15316888640518097952",
+            "card_a2ae4bb61bc51b2a4bd118a0#c10914215378387402134",
+            "card_bcc405ee39416b563c48fe30#c212435659083573781",
+            "card_5c1e990a4ab8781e9f6d6d5a#c17475069474372418991"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8"
+          ]
+        },
+        {
+          "id": "ai-07",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "Could a team build an automatic browser stopwatch that tracks time per website?",
+          "ranked_card_ids": [
+            "card_118e4d40530705bb26326593",
+            "card_6567c2cb65d2ec970560cfeb",
+            "card_89e6406702913fb8a137a124",
+            "card_01d20ae6b1af1e6f531bf2e5",
+            "card_051c67638082727afaad6383"
+          ],
+          "ranked_evidence_ids": [
+            "card_118e4d40530705bb26326593#c16610937151838760544",
+            "card_6567c2cb65d2ec970560cfeb#c7571808045241599707",
+            "card_89e6406702913fb8a137a124#c6586555240503300592",
+            "card_01d20ae6b1af1e6f531bf2e5#c6086919096645071415",
+            "card_2ad1e865faf4c558375958e4#c4992425978435956989"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_6567c2cb65d2ec970560cfeb"
+          ]
+        },
+        {
+          "id": "ai-08",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "What software handles shift allocation for field technicians?",
+          "ranked_card_ids": [
+            "card_fd55573a850128fa82582a65",
+            "card_f92956fc9c91bdf1246a31ef",
+            "card_0a5fc467a43b65485d45a716",
+            "card_b9d32609f313f68178a7a1b8",
+            "card_a0c94ab722009262ecf8d7df"
+          ],
+          "ranked_evidence_ids": [
+            "card_fd55573a850128fa82582a65#c8707870207461766478",
+            "card_f92956fc9c91bdf1246a31ef#c4052889888895866041",
+            "card_0a5fc467a43b65485d45a716#c635162283813859488",
+            "card_b9d32609f313f68178a7a1b8#c10114679753805806214",
+            "card_a0c94ab722009262ecf8d7df#c7725297484553930939"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_fd55573a850128fa82582a65"
+          ]
+        },
+        {
+          "id": "ai-09",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Are there open-source issue trackers that could replace Jira on a student server?",
+          "ranked_card_ids": [
+            "card_248cba42f375e451c88f4743",
+            "card_bf692faa6672b94720fb3a74",
+            "card_2125589b463e67896f5986ef",
+            "card_cb56f6a1b58bc019e4915c22",
+            "card_157e683b0944de300076dae8"
+          ],
+          "ranked_evidence_ids": [
+            "card_248cba42f375e451c88f4743#c8344217635075216857",
+            "card_bf692faa6672b94720fb3a74#c15023344864237436736",
+            "card_2125589b463e67896f5986ef#c543789754565341186",
+            "card_cb56f6a1b58bc019e4915c22#c10101801006917250210",
+            "card_157e683b0944de300076dae8#c7844936192643337179"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_248cba42f375e451c88f4743"
+          ]
+        },
+        {
+          "id": "ai-10",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "How can a developer generate a manual API testing screen from source code?",
+          "ranked_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7",
+            "card_e24688fd89cade1ade59e085",
+            "card_79e0c073809737b36eb368d3",
+            "card_8493367101f6db34c8c8fd44",
+            "card_abb04d78cc720a8bc0af2c28"
+          ],
+          "ranked_evidence_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7#c5758778021391889917",
+            "card_ec2bec6e53d072401554f734#c5601189630532727801",
+            "card_79e0c073809737b36eb368d3#c12919541522337123713",
+            "card_8493367101f6db34c8c8fd44#c8352538665623178817",
+            "card_abb04d78cc720a8bc0af2c28#c5984915860588911084"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7"
+          ]
+        },
+        {
+          "id": "ai-11",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "My lab wants to plot a data stream as it arrives",
+          "ranked_card_ids": [
+            "card_02d93fe94cef3104607d8d26",
+            "card_cc5bff3f916034dc0765ede4",
+            "card_2e4d1f6534dc297364ac9e1c",
+            "card_452c6d566947b4e4fd245d3e",
+            "card_2864d3ef60653cf73af17f38"
+          ],
+          "ranked_evidence_ids": [
+            "card_02d93fe94cef3104607d8d26#c7458021756212651466",
+            "card_cc5bff3f916034dc0765ede4#c14494646935427003150",
+            "card_2e4d1f6534dc297364ac9e1c#c15540834904797382166",
+            "card_452c6d566947b4e4fd245d3e#c12806466969514305748",
+            "card_2864d3ef60653cf73af17f38#c17381717151585552683"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_02d93fe94cef3104607d8d26"
+          ]
+        },
+        {
+          "id": "ai-12",
+          "missed_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ],
+          "mrr": 0.0,
+          "query": "I want a campus planner that decides what to do based on the minutes I have free",
+          "ranked_card_ids": [
+            "card_5c89ecc7f96acc7c4f17cd2b",
+            "card_ed27b97510eb5b3bd0661cc0",
+            "card_1438c12449a5c8d840e6443c",
+            "card_2c5131550ebc608db8a3a46a",
+            "card_43098f4567a0ff455b1fc49e"
+          ],
+          "ranked_evidence_ids": [
+            "card_5c89ecc7f96acc7c4f17cd2b#c4387237059420976725",
+            "card_ed27b97510eb5b3bd0661cc0#c5461838183503181814",
+            "card_1438c12449a5c8d840e6443c#c11498766552391783107",
+            "card_2c5131550ebc608db8a3a46a#c14928045461728131969",
+            "card_43098f4567a0ff455b1fc49e#c23383300094546458"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ]
+        },
+        {
+          "id": "ai-13",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find collaborative process documentation with an exportable output",
+          "ranked_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe",
+            "card_032d0cf8186a2d666d7e4030",
+            "card_12138d82ce7aa45d9faf8fd8",
+            "card_6331cd2968c8808e0df64a2e",
+            "card_a0f664b6022790214696aad7"
+          ],
+          "ranked_evidence_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe#c14087167814923196087",
+            "card_032d0cf8186a2d666d7e4030#c2052588666395128039",
+            "card_12138d82ce7aa45d9faf8fd8#c14920889749850749355",
+            "card_6331cd2968c8808e0df64a2e#c5299721307985608966",
+            "card_a0f664b6022790214696aad7#c9650694927678789806"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe"
+          ]
+        },
+        {
+          "id": "ai-14",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "What can a student use to track shifts and hours with payroll on a phone?",
+          "ranked_card_ids": [
+            "card_cb42a0da619057d84338fccf",
+            "card_a0c94ab722009262ecf8d7df",
+            "card_dd960b65a581bb8647cdd1f3",
+            "card_8cd52677d3eb78097ce0bb1c",
+            "card_016aa73c3a314d993649dceb"
+          ],
+          "ranked_evidence_ids": [
+            "card_cb42a0da619057d84338fccf#c10199015826510996888",
+            "card_a0c94ab722009262ecf8d7df#c7725297484553930939",
+            "card_dd960b65a581bb8647cdd1f3#c12313548116127485453",
+            "card_8cd52677d3eb78097ce0bb1c#c14488764041606416369",
+            "card_016aa73c3a314d993649dceb#c499881569306638443"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_a0c94ab722009262ecf8d7df"
+          ]
+        },
+        {
+          "id": "ai-15",
+          "missed_card_ids": [
+            "card_622d89a415f0232fb99209db"
+          ],
+          "mrr": 1.0,
+          "query": "Is there a small business desktop utility for recording how much time each task takes?",
+          "ranked_card_ids": [
+            "card_43098f4567a0ff455b1fc49e",
+            "card_b77a50ce0d1d396adab8e5a8",
+            "card_ad77ede88ca2732d73926a38",
+            "card_d9c3c01d06c6dc9500a65cc9",
+            "card_e3740a0d0999b04417ef3a75"
+          ],
+          "ranked_evidence_ids": [
+            "card_43098f4567a0ff455b1fc49e#c23383300094546458",
+            "card_b77a50ce0d1d396adab8e5a8#c16509694831950097388",
+            "card_ad77ede88ca2732d73926a38#c5362107071810230984",
+            "card_d9c3c01d06c6dc9500a65cc9#c13381888632972338878",
+            "card_e3740a0d0999b04417ef3a75#c9367461663547556855"
+          ],
+          "recall_at_5": 0.5,
+          "relevant_card_ids": [
+            "card_43098f4567a0ff455b1fc49e",
+            "card_622d89a415f0232fb99209db"
+          ]
+        },
+        {
+          "id": "ai-16",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "What design ideas let a team associate notes with locations on a map?",
+          "ranked_card_ids": [
+            "card_5b6ce373d14317f93b6b0209",
+            "card_bf429cedb5e03880667a7fd5",
+            "card_0b9aa492277784ad080d6586",
+            "card_9045dc24f312ed440e3a0840",
+            "card_15532f331e895ab623b81240"
+          ],
+          "ranked_evidence_ids": [
+            "card_5b6ce373d14317f93b6b0209#c9392936914225083474",
+            "card_bf429cedb5e03880667a7fd5#c3383851776168940625",
+            "card_0b9aa492277784ad080d6586#c3143920485591864529",
+            "card_9045dc24f312ed440e3a0840#c3109823571740730079",
+            "card_15532f331e895ab623b81240#c14655551761593649853"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_5b6ce373d14317f93b6b0209"
+          ]
+        },
+        {
+          "id": "ai-17",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Tools to visualize activity and access audit logs for a source code repository",
+          "ranked_card_ids": [
+            "card_aa8ee94a9231b5c4654ae04d",
+            "card_9f035c1cc5f7333f2a69517b",
+            "card_4b9c257592cc66e3c159470e",
+            "card_43039bdbedf1aab3df323df8",
+            "card_cac93bc3b65c3a5e9dbd9bba"
+          ],
+          "ranked_evidence_ids": [
+            "card_aa8ee94a9231b5c4654ae04d#c12235127779055068241",
+            "card_eb1c7d8aac22a6fe6809d7dc#c15596536407730157664",
+            "card_4b9c257592cc66e3c159470e#c14634088713171533883",
+            "card_43039bdbedf1aab3df323df8#c13924756905595459617",
+            "card_cac93bc3b65c3a5e9dbd9bba#c12453589040135997986"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_aa8ee94a9231b5c4654ae04d"
+          ]
+        },
+        {
+          "id": "ai-18",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Can I track expenses and income locally on an Android device?",
+          "ranked_card_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb",
+            "card_8cd52677d3eb78097ce0bb1c",
+            "card_8d73abb5d79bf2672ddb2c38",
+            "card_987f7af1b2188436f47fb962",
+            "card_8165528838610642a8cc67d0"
+          ],
+          "ranked_evidence_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb#c7496113603170969728",
+            "card_8cd52677d3eb78097ce0bb1c#c5129299042362265905",
+            "card_8d73abb5d79bf2672ddb2c38#c10035808190225641465",
+            "card_987f7af1b2188436f47fb962#c88305472390779024",
+            "card_8165528838610642a8cc67d0#c17393304346309297054"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb"
+          ]
+        },
+        {
+          "id": "ai-19",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find an alternative to Google Calendar embedding that a club can put on its own website",
+          "ranked_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6",
+            "card_c0b6359d973029df398f9410",
+            "card_75fadb5ccff0776ed7bab776",
+            "card_9243d1f748d99ade46db302f",
+            "card_a80a0bdca423eb0147368d6a"
+          ],
+          "ranked_evidence_ids": [
+            "card_07167a83385b98e2ca0cf5a6#c14425883712145173172",
+            "card_c0b6359d973029df398f9410#c15423163123444716394",
+            "card_75fadb5ccff0776ed7bab776#c13244957920235925313",
+            "card_9243d1f748d99ade46db302f#c10910521081264706353",
+            "card_a80a0bdca423eb0147368d6a#c4579427294006869368"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6"
+          ]
+        },
+        {
+          "id": "ai-20",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "I want to annotate research PDFs and keep revision history in Git",
+          "ranked_card_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1",
+            "card_297ecfd3af3c46c0af9ddfef",
+            "card_25c45a4d79058247c838b1a9",
+            "card_a33ea7166941d83e7172ffd1",
+            "card_43039bdbedf1aab3df323df8"
+          ],
+          "ranked_evidence_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1#c13496199995320661603",
+            "card_297ecfd3af3c46c0af9ddfef#c11601756893314176276",
+            "card_25c45a4d79058247c838b1a9#c4009018052690868363",
+            "card_a33ea7166941d83e7172ffd1#c2417956398485806056",
+            "card_43039bdbedf1aab3df323df8#c13924756905595459617"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1"
+          ]
+        }
+      ]
+    },
+    "lexical": {
+      "elapsed_seconds": 1.292,
+      "meets_threshold": false,
+      "metrics": {
+        "mrr": 0.32416666666666666,
+        "recall_at_5": 0.525
+      },
+      "per_query": [
+        {
+          "id": "ai-01",
+          "missed_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ],
+          "mrr": 0.0,
+          "query": "How could student teams combine sprint boards and a timeline for dependencies?",
+          "ranked_card_ids": [
+            "card_25ab5f83af45b25988f7b57c",
+            "card_5158b9db382609e413560343",
+            "card_585dcd0234267f8e4fb751dc",
+            "card_1b81e61f83517a4acad337c1",
+            "card_5c62a786ad701ad53f333854"
+          ],
+          "ranked_evidence_ids": [
+            "card_25ab5f83af45b25988f7b57c#c8500815670802951448",
+            "card_5158b9db382609e413560343#c17678289523130344244",
+            "card_585dcd0234267f8e4fb751dc#c9279720125968120731",
+            "card_1b81e61f83517a4acad337c1#c7100573707387047210",
+            "card_5c62a786ad701ad53f333854#c6204466581225392097"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ]
+        },
+        {
+          "id": "ai-02",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "Can a browser extension associate outgoing requests with the tab that initiated them?",
+          "ranked_card_ids": [
+            "card_c091f39dc18c00a63e8e8d49",
+            "card_4c272e7623620e702240464a",
+            "card_1a8229e219253bfbd1953556",
+            "card_5febba645934cd5119b78167",
+            "card_36236730f2d073726667de69"
+          ],
+          "ranked_evidence_ids": [
+            "card_c091f39dc18c00a63e8e8d49#c9040079348203028065",
+            "card_4c272e7623620e702240464a#c13330653575033919004",
+            "card_1a8229e219253bfbd1953556#c4969990105270010743",
+            "card_5febba645934cd5119b78167#c12048926547599340992",
+            "card_36236730f2d073726667de69#c18001464357359794950"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4c272e7623620e702240464a"
+          ]
+        },
+        {
+          "id": "ai-03",
+          "missed_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ],
+          "mrr": 0.0,
+          "query": "What tools use note links to make a local research knowledge graph?",
+          "ranked_card_ids": [
+            "card_89ded093e6cdc39e0438b0cd",
+            "card_4369601ae0f0da249972cc04",
+            "card_cdc5d1f2ec0e83efd1cf4bff",
+            "card_28c3ef1c1b06d9f8bea4fca5",
+            "card_605de9893da43f6a578750be"
+          ],
+          "ranked_evidence_ids": [
+            "card_89ded093e6cdc39e0438b0cd#c12021940630085629390",
+            "card_4369601ae0f0da249972cc04#c12536160839370335638",
+            "card_cdc5d1f2ec0e83efd1cf4bff#c4341589570592248906",
+            "card_28c3ef1c1b06d9f8bea4fca5#c16440607886056238605",
+            "card_605de9893da43f6a578750be#c2046557649081448858"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ]
+        },
+        {
+          "id": "ai-04",
+          "missed_card_ids": [
+            "card_fbcd76b0ae219f985da113d2"
+          ],
+          "mrr": 0.0,
+          "query": "I want my lecture notes to feed flashcards without retyping them",
+          "ranked_card_ids": [
+            "card_7f80218ecfb637e0266d1f5a",
+            "card_7eede15d4c9a1b869c37cdea",
+            "card_aa65e47565915210b046bda6",
+            "card_cdc5d1f2ec0e83efd1cf4bff",
+            "card_02f1ad973b09f1ace8aed259"
+          ],
+          "ranked_evidence_ids": [
+            "card_7f80218ecfb637e0266d1f5a#c7219638035098547078",
+            "card_7eede15d4c9a1b869c37cdea#c12691160852151604212",
+            "card_aa65e47565915210b046bda6#c3262509069758229723",
+            "card_cdc5d1f2ec0e83efd1cf4bff#c4341589570592248906",
+            "card_02f1ad973b09f1ace8aed259#c4055297062713143503"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_fbcd76b0ae219f985da113d2"
+          ]
+        },
+        {
+          "id": "ai-05",
+          "missed_card_ids": [
+            "card_9e2e41bc732c4a3830170bef"
+          ],
+          "mrr": 0.0,
+          "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
+          "ranked_card_ids": [
+            "card_c091f39dc18c00a63e8e8d49",
+            "card_9def24d0f44827ef69758eb3",
+            "card_bab6aebe6d4c51c9f30ed260",
+            "card_d807ed3e248706148821afa9",
+            "card_18cc18f0e32dbcb3b91da1b7"
+          ],
+          "ranked_evidence_ids": [
+            "card_c091f39dc18c00a63e8e8d49#c9040079348203028065",
+            "card_9def24d0f44827ef69758eb3#c12913340679142816797",
+            "card_bab6aebe6d4c51c9f30ed260#c17604297477770576078",
+            "card_d807ed3e248706148821afa9#c2204173740337516360",
+            "card_18cc18f0e32dbcb3b91da1b7#c5731811725586368469"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_9e2e41bc732c4a3830170bef"
+          ]
+        },
+        {
+          "id": "ai-06",
+          "missed_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8"
+          ],
+          "mrr": 0.0,
+          "query": "Find a low-maintenance reporting dashboard that accepts JSON payloads",
+          "ranked_card_ids": [
+            "card_c548580240c56ff0838ec446",
+            "card_6246d528fe376ee1f7267b7f",
+            "card_4f732cb4f2354237bb68fceb",
+            "card_5c1e990a4ab8781e9f6d6d5a",
+            "card_645ed56c5f0a04be17875195"
+          ],
+          "ranked_evidence_ids": [
+            "card_c548580240c56ff0838ec446#c3267763394478747176",
+            "card_6246d528fe376ee1f7267b7f#c1477296279446405919",
+            "card_4f732cb4f2354237bb68fceb#c2440045082470694998",
+            "card_5c1e990a4ab8781e9f6d6d5a#c17475069474372418991",
+            "card_645ed56c5f0a04be17875195#c3842464436402217653"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8"
+          ]
+        },
+        {
+          "id": "ai-07",
+          "missed_card_ids": [
+            "card_6567c2cb65d2ec970560cfeb"
+          ],
+          "mrr": 0.0,
+          "query": "Could a team build an automatic browser stopwatch that tracks time per website?",
+          "ranked_card_ids": [
+            "card_5158b9db382609e413560343",
+            "card_2d377ff49f3383bf7f242ad5",
+            "card_6c3f169132ad4f304d3b03e3",
+            "card_cb42a0da619057d84338fccf",
+            "card_dd7ea16edab7150cdd46f5d2"
+          ],
+          "ranked_evidence_ids": [
+            "card_5158b9db382609e413560343#c17678289523130344244",
+            "card_2d377ff49f3383bf7f242ad5#c8069127607760607067",
+            "card_6c3f169132ad4f304d3b03e3#c12764642706254156492",
+            "card_cb42a0da619057d84338fccf#c10199015826510996888",
+            "card_dd7ea16edab7150cdd46f5d2#c9896686590855961763"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_6567c2cb65d2ec970560cfeb"
+          ]
+        },
+        {
+          "id": "ai-08",
+          "missed_card_ids": [
+            "card_fd55573a850128fa82582a65"
+          ],
+          "mrr": 0.0,
+          "query": "What software handles shift allocation for field technicians?",
+          "ranked_card_ids": [
+            "card_07b84895c7390c5e292da18d",
+            "card_3efe832782956b0decdc5c4a",
+            "card_c5ed7cdc27c4df45a5bba00a",
+            "card_0ba5e9077a6c88ed65597a34",
+            "card_1448b337eca43bff3f530cad"
+          ],
+          "ranked_evidence_ids": [
+            "card_07b84895c7390c5e292da18d#c1134828756906154977",
+            "card_3efe832782956b0decdc5c4a#c8988573951089993726",
+            "card_c5ed7cdc27c4df45a5bba00a#c8196209922265428265",
+            "card_0ba5e9077a6c88ed65597a34#c60782202079213373",
+            "card_1448b337eca43bff3f530cad#c4054888850896275613"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_fd55573a850128fa82582a65"
+          ]
+        },
+        {
+          "id": "ai-09",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "Are there open-source issue trackers that could replace Jira on a student server?",
+          "ranked_card_ids": [
+            "card_cb56f6a1b58bc019e4915c22",
+            "card_248cba42f375e451c88f4743",
+            "card_7d34d8a75bc24d5a4ba7a8b4",
+            "card_64ee961327855f0348c5b9d3",
+            "card_c6f323eafb83150bdadfc9e5"
+          ],
+          "ranked_evidence_ids": [
+            "card_cb56f6a1b58bc019e4915c22#c10101801006917250210",
+            "card_248cba42f375e451c88f4743#c8344217635075216857",
+            "card_7d34d8a75bc24d5a4ba7a8b4#c10184197032278483594",
+            "card_64ee961327855f0348c5b9d3#c3104219700301387983",
+            "card_c6f323eafb83150bdadfc9e5#c16742563662862801653"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_248cba42f375e451c88f4743"
+          ]
+        },
+        {
+          "id": "ai-10",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "How can a developer generate a manual API testing screen from source code?",
+          "ranked_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7",
+            "card_abb04d78cc720a8bc0af2c28",
+            "card_8493367101f6db34c8c8fd44",
+            "card_e24688fd89cade1ade59e085",
+            "card_2d413b5d444a37427ec92e8f"
+          ],
+          "ranked_evidence_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7#c5758778021391889917",
+            "card_abb04d78cc720a8bc0af2c28#c14227188143293566134",
+            "card_8493367101f6db34c8c8fd44#c8352538665623178817",
+            "card_ec2bec6e53d072401554f734#c5601189630532727801",
+            "card_2d413b5d444a37427ec92e8f#c16764584547704253932"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7"
+          ]
+        },
+        {
+          "id": "ai-11",
+          "missed_card_ids": [],
+          "mrr": 0.2,
+          "query": "My lab wants to plot a data stream as it arrives",
+          "ranked_card_ids": [
+            "card_80f851628671d7577800b0ad",
+            "card_df6a907e7e56f551ddf612a6",
+            "card_2864d3ef60653cf73af17f38",
+            "card_c3ab2d91562adff039f58f87",
+            "card_02d93fe94cef3104607d8d26"
+          ],
+          "ranked_evidence_ids": [
+            "card_80f851628671d7577800b0ad#c16103096184000812302",
+            "card_df6a907e7e56f551ddf612a6#c2363949664822066716",
+            "card_2864d3ef60653cf73af17f38#c17381717151585552683",
+            "card_c3ab2d91562adff039f58f87#c1018149505002256424",
+            "card_02d93fe94cef3104607d8d26#c7458021756212651466"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_02d93fe94cef3104607d8d26"
+          ]
+        },
+        {
+          "id": "ai-12",
+          "missed_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ],
+          "mrr": 0.0,
+          "query": "I want a campus planner that decides what to do based on the minutes I have free",
+          "ranked_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6",
+            "card_91352ecde023db1136b821ef",
+            "card_ab965bc4c01fe969b55fc5f9",
+            "card_25c45a4d79058247c838b1a9",
+            "card_3ec2b69c6a588c215008a2dc"
+          ],
+          "ranked_evidence_ids": [
+            "card_07167a83385b98e2ca0cf5a6#c14425883712145173172",
+            "card_91352ecde023db1136b821ef#c1793080760411140471",
+            "card_ab965bc4c01fe969b55fc5f9#c3264956509522033833",
+            "card_25c45a4d79058247c838b1a9#c4009018052690868363",
+            "card_3ec2b69c6a588c215008a2dc#c146669949935292206"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ]
+        },
+        {
+          "id": "ai-13",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find collaborative process documentation with an exportable output",
+          "ranked_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe",
+            "card_629398660e36df353c532c79",
+            "card_4d301ab372729f8df02d207e",
+            "card_667854fcebfa064f87fa3bc1",
+            "card_15c13410f9dab1b202ada6ff"
+          ],
+          "ranked_evidence_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe#c14087167814923196087",
+            "card_629398660e36df353c532c79#c4992848058096698796",
+            "card_4d301ab372729f8df02d207e#c13809893595085018816",
+            "card_667854fcebfa064f87fa3bc1#c3303323000044477857",
+            "card_15c13410f9dab1b202ada6ff#c15879587343897067527"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe"
+          ]
+        },
+        {
+          "id": "ai-14",
+          "missed_card_ids": [
+            "card_a0c94ab722009262ecf8d7df"
+          ],
+          "mrr": 0.0,
+          "query": "What can a student use to track shifts and hours with payroll on a phone?",
+          "ranked_card_ids": [
+            "card_18f9e4aeef504e265383c608",
+            "card_15eec26d74d092f589487bb3",
+            "card_3dd670afa256de78e0253eb9",
+            "card_c65b7091bb5885653a5def71",
+            "card_cb42a0da619057d84338fccf"
+          ],
+          "ranked_evidence_ids": [
+            "card_18f9e4aeef504e265383c608#c17562585463386057647",
+            "card_15eec26d74d092f589487bb3#c3141893825578577676",
+            "card_3dd670afa256de78e0253eb9#c2037881458771372011",
+            "card_c65b7091bb5885653a5def71#c1023374681344834407",
+            "card_cb42a0da619057d84338fccf#c10199015826510996888"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_a0c94ab722009262ecf8d7df"
+          ]
+        },
+        {
+          "id": "ai-15",
+          "missed_card_ids": [
+            "card_622d89a415f0232fb99209db"
+          ],
+          "mrr": 0.2,
+          "query": "Is there a small business desktop utility for recording how much time each task takes?",
+          "ranked_card_ids": [
+            "card_ad77ede88ca2732d73926a38",
+            "card_5edaa0cd2110060a3e6b227b",
+            "card_e3740a0d0999b04417ef3a75",
+            "card_03ed93c4fe7a08c2665cb01f",
+            "card_43098f4567a0ff455b1fc49e"
+          ],
+          "ranked_evidence_ids": [
+            "card_ad77ede88ca2732d73926a38#c5362107071810230984",
+            "card_5edaa0cd2110060a3e6b227b#c10056144421694592705",
+            "card_e3740a0d0999b04417ef3a75#c9367461663547556855",
+            "card_03ed93c4fe7a08c2665cb01f#c7840537016664207448",
+            "card_43098f4567a0ff455b1fc49e#c23383300094546458"
+          ],
+          "recall_at_5": 0.5,
+          "relevant_card_ids": [
+            "card_43098f4567a0ff455b1fc49e",
+            "card_622d89a415f0232fb99209db"
+          ]
+        },
+        {
+          "id": "ai-16",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "What design ideas let a team associate notes with locations on a map?",
+          "ranked_card_ids": [
+            "card_5b6ce373d14317f93b6b0209",
+            "card_7eede15d4c9a1b869c37cdea",
+            "card_28c3ef1c1b06d9f8bea4fca5",
+            "card_7f80218ecfb637e0266d1f5a",
+            "card_aa65e47565915210b046bda6"
+          ],
+          "ranked_evidence_ids": [
+            "card_5b6ce373d14317f93b6b0209#c9392936914225083474",
+            "card_7eede15d4c9a1b869c37cdea#c12691160852151604212",
+            "card_28c3ef1c1b06d9f8bea4fca5#c16440607886056238605",
+            "card_7f80218ecfb637e0266d1f5a#c7219638035098547078",
+            "card_aa65e47565915210b046bda6#c3262509069758229723"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_5b6ce373d14317f93b6b0209"
+          ]
+        },
+        {
+          "id": "ai-17",
+          "missed_card_ids": [],
+          "mrr": 0.25,
+          "query": "Tools to visualize activity and access audit logs for a source code repository",
+          "ranked_card_ids": [
+            "card_4f732cb4f2354237bb68fceb",
+            "card_4b9c257592cc66e3c159470e",
+            "card_9f035c1cc5f7333f2a69517b",
+            "card_aa8ee94a9231b5c4654ae04d",
+            "card_cac93bc3b65c3a5e9dbd9bba"
+          ],
+          "ranked_evidence_ids": [
+            "card_4f732cb4f2354237bb68fceb#c2440045082470694998",
+            "card_4b9c257592cc66e3c159470e#c14634088713171533883",
+            "card_eb1c7d8aac22a6fe6809d7dc#c15596536407730157664",
+            "card_aa8ee94a9231b5c4654ae04d#c12235127779055068241",
+            "card_cac93bc3b65c3a5e9dbd9bba#c12453589040135997986"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_aa8ee94a9231b5c4654ae04d"
+          ]
+        },
+        {
+          "id": "ai-18",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Can I track expenses and income locally on an Android device?",
+          "ranked_card_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb",
+            "card_8165528838610642a8cc67d0",
+            "card_86224a45172f2a6e9c1081eb",
+            "card_8cd52677d3eb78097ce0bb1c",
+            "card_1a8229e219253bfbd1953556"
+          ],
+          "ranked_evidence_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb#c7496113603170969728",
+            "card_8165528838610642a8cc67d0#c17393304346309297054",
+            "card_86224a45172f2a6e9c1081eb#c16171152131164987632",
+            "card_8cd52677d3eb78097ce0bb1c#c5129299042362265905",
+            "card_1a8229e219253bfbd1953556#c4969990105270010743"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb"
+          ]
+        },
+        {
+          "id": "ai-19",
+          "missed_card_ids": [],
+          "mrr": 0.3333333333333333,
+          "query": "Find an alternative to Google Calendar embedding that a club can put on its own website",
+          "ranked_card_ids": [
+            "card_bf01ba944d697018615a214e",
+            "card_c0b6359d973029df398f9410",
+            "card_07167a83385b98e2ca0cf5a6",
+            "card_14b0f9801cb0a3bca1b0c312",
+            "card_562edc83cbd5b6696994ecf6"
+          ],
+          "ranked_evidence_ids": [
+            "card_bf01ba944d697018615a214e#c3629177993639545728",
+            "card_c0b6359d973029df398f9410#c15423163123444716394",
+            "card_07167a83385b98e2ca0cf5a6#c14425883712145173172",
+            "card_14b0f9801cb0a3bca1b0c312#c7512444291203232743",
+            "card_562edc83cbd5b6696994ecf6#c16147505069854119394"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6"
+          ]
+        },
+        {
+          "id": "ai-20",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "I want to annotate research PDFs and keep revision history in Git",
+          "ranked_card_ids": [
+            "card_25c45a4d79058247c838b1a9",
+            "card_4be63c29682fd4cb9f4cdbf1",
+            "card_07167a83385b98e2ca0cf5a6",
+            "card_4369601ae0f0da249972cc04",
+            "card_1e422d04745efaa8cf28161d"
+          ],
+          "ranked_evidence_ids": [
+            "card_25c45a4d79058247c838b1a9#c4009018052690868363",
+            "card_4be63c29682fd4cb9f4cdbf1#c13496199995320661603",
+            "card_07167a83385b98e2ca0cf5a6#c14425883712145173172",
+            "card_4369601ae0f0da249972cc04#c12536160839370335638",
+            "card_1e422d04745efaa8cf28161d#c4773343233733008108"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1"
+          ]
+        }
+      ]
+    },
+    "vector": {
+      "elapsed_seconds": 0.394,
+      "meets_threshold": true,
+      "metrics": {
+        "mrr": 0.7333333333333333,
+        "recall_at_5": 0.85
+      },
+      "per_query": [
+        {
+          "id": "ai-01",
+          "missed_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ],
+          "mrr": 0.0,
+          "query": "How could student teams combine sprint boards and a timeline for dependencies?",
+          "ranked_card_ids": [
+            "card_25ab5f83af45b25988f7b57c",
+            "card_e870f4f9742119e650e8caf6",
+            "card_ee326ef80cec944bb83a4a59",
+            "card_1656903c0f2d84da765a9cdd",
+            "card_1d95619840afef5655d842ca"
+          ],
+          "ranked_evidence_ids": [
+            "card_25ab5f83af45b25988f7b57c#c8500815670802951448",
+            "card_e870f4f9742119e650e8caf6#c9490917236666822568",
+            "card_ee326ef80cec944bb83a4a59#c16883506981011291309",
+            "card_1656903c0f2d84da765a9cdd#c9474617562515325524",
+            "card_1d95619840afef5655d842ca#c8208142910441976769"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_825bbeaeda4fdc4272027efd"
+          ]
+        },
+        {
+          "id": "ai-02",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Can a browser extension associate outgoing requests with the tab that initiated them?",
+          "ranked_card_ids": [
+            "card_4c272e7623620e702240464a",
+            "card_c091f39dc18c00a63e8e8d49",
+            "card_e38ecc6a98316ad043816482",
+            "card_a9016b19b064e7937f7973d3",
+            "card_36236730f2d073726667de69"
+          ],
+          "ranked_evidence_ids": [
+            "card_4c272e7623620e702240464a#c13330653575033919004",
+            "card_c091f39dc18c00a63e8e8d49#c12850542426925458939",
+            "card_e38ecc6a98316ad043816482#c9361477694197429486",
+            "card_a9016b19b064e7937f7973d3#c17378844283982223826",
+            "card_36236730f2d073726667de69#c18001464357359794950"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4c272e7623620e702240464a"
+          ]
+        },
+        {
+          "id": "ai-03",
+          "missed_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ],
+          "mrr": 0.0,
+          "query": "What tools use note links to make a local research knowledge graph?",
+          "ranked_card_ids": [
+            "card_3bb9c01b3f743836ddf576c0",
+            "card_825bbeaeda4fdc4272027efd",
+            "card_605de9893da43f6a578750be",
+            "card_4e1c230a828cc8890562cbcb",
+            "card_57f6df8580f70a40c884b055"
+          ],
+          "ranked_evidence_ids": [
+            "card_3bb9c01b3f743836ddf576c0#c1528715130182355832",
+            "card_825bbeaeda4fdc4272027efd#c2442679609089142797",
+            "card_605de9893da43f6a578750be#c8892432426252164348",
+            "card_4e1c230a828cc8890562cbcb#c18055644946740104953",
+            "card_57f6df8580f70a40c884b055#c15124037930449338432"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_66666fe792428205d5fa9743",
+            "card_f0309de0b699795fd37b01c8"
+          ]
+        },
+        {
+          "id": "ai-04",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "I want my lecture notes to feed flashcards without retyping them",
+          "ranked_card_ids": [
+            "card_a5c3869595e60dc791681d56",
+            "card_fbcd76b0ae219f985da113d2",
+            "card_0507c7eaec65a3550eb9162e",
+            "card_68487d951ff884dce8eebc89",
+            "card_f31d7caa5ac7b0f13480fc7e"
+          ],
+          "ranked_evidence_ids": [
+            "card_a5c3869595e60dc791681d56#c16658957211189173060",
+            "card_fbcd76b0ae219f985da113d2#c9455087325817165553",
+            "card_0507c7eaec65a3550eb9162e#c17451573092967180291",
+            "card_68487d951ff884dce8eebc89#c12228856220773042315",
+            "card_f31d7caa5ac7b0f13480fc7e#c6127305913528599573"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_fbcd76b0ae219f985da113d2"
+          ]
+        },
+        {
+          "id": "ai-05",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "How can tutors schedule repeated review sessions around what a learner remembers?",
+          "ranked_card_ids": [
+            "card_9e2e41bc732c4a3830170bef",
+            "card_9805bb605f462eb08a0349cf",
+            "card_f2b6d2268df980981b71719d",
+            "card_2a4920231d150b17de9350bd",
+            "card_9ce8b153b7f132db2e0e921c"
+          ],
+          "ranked_evidence_ids": [
+            "card_9e2e41bc732c4a3830170bef#c16585997683189188687",
+            "card_9805bb605f462eb08a0349cf#c14785572586842589096",
+            "card_f2b6d2268df980981b71719d#c4150591111261167037",
+            "card_2a4920231d150b17de9350bd#c16923533011522403736",
+            "card_9ce8b153b7f132db2e0e921c#c3785342533362284519"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_9e2e41bc732c4a3830170bef"
+          ]
+        },
+        {
+          "id": "ai-06",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find a low-maintenance reporting dashboard that accepts JSON payloads",
+          "ranked_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8",
+            "card_166a542229cc14adabc3ccdc",
+            "card_feeb5e7905c97d2fa2bd8377",
+            "card_d998316d46ccafe78eb7cc9d",
+            "card_6bd359c18b29d446acd8cf2f"
+          ],
+          "ranked_evidence_ids": [
+            "card_b8829b41b8772266e6a5d6d8#c7093337532180942680",
+            "card_a2b9aee6d47615f0f0b69e5e#c15316888640518097952",
+            "card_feeb5e7905c97d2fa2bd8377#c17647441429789102121",
+            "card_d998316d46ccafe78eb7cc9d#c11340239137367696731",
+            "card_6bd359c18b29d446acd8cf2f#c14118478650279498974"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_b8829b41b8772266e6a5d6d8"
+          ]
+        },
+        {
+          "id": "ai-07",
+          "missed_card_ids": [],
+          "mrr": 0.3333333333333333,
+          "query": "Could a team build an automatic browser stopwatch that tracks time per website?",
+          "ranked_card_ids": [
+            "card_89e6406702913fb8a137a124",
+            "card_01d20ae6b1af1e6f531bf2e5",
+            "card_6567c2cb65d2ec970560cfeb",
+            "card_8ad82989b143da5e40a833f1",
+            "card_118e4d40530705bb26326593"
+          ],
+          "ranked_evidence_ids": [
+            "card_89e6406702913fb8a137a124#c6586555240503300592",
+            "card_01d20ae6b1af1e6f531bf2e5#c6086919096645071415",
+            "card_6567c2cb65d2ec970560cfeb#c7571808045241599707",
+            "card_8ad82989b143da5e40a833f1#c16901318966483046091",
+            "card_118e4d40530705bb26326593#c16610937151838760544"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_6567c2cb65d2ec970560cfeb"
+          ]
+        },
+        {
+          "id": "ai-08",
+          "missed_card_ids": [],
+          "mrr": 0.5,
+          "query": "What software handles shift allocation for field technicians?",
+          "ranked_card_ids": [
+            "card_f92956fc9c91bdf1246a31ef",
+            "card_fd55573a850128fa82582a65",
+            "card_0a5fc467a43b65485d45a716",
+            "card_b9d32609f313f68178a7a1b8",
+            "card_a0c94ab722009262ecf8d7df"
+          ],
+          "ranked_evidence_ids": [
+            "card_f92956fc9c91bdf1246a31ef#c4052889888895866041",
+            "card_fd55573a850128fa82582a65#c8707870207461766478",
+            "card_0a5fc467a43b65485d45a716#c635162283813859488",
+            "card_b9d32609f313f68178a7a1b8#c10114679753805806214",
+            "card_a0c94ab722009262ecf8d7df#c7725297484553930939"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_fd55573a850128fa82582a65"
+          ]
+        },
+        {
+          "id": "ai-09",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Are there open-source issue trackers that could replace Jira on a student server?",
+          "ranked_card_ids": [
+            "card_248cba42f375e451c88f4743",
+            "card_157e683b0944de300076dae8",
+            "card_2125589b463e67896f5986ef",
+            "card_bf692faa6672b94720fb3a74",
+            "card_0e9fbf694b39818432771540"
+          ],
+          "ranked_evidence_ids": [
+            "card_248cba42f375e451c88f4743#c13810317903265062114",
+            "card_157e683b0944de300076dae8#c7844936192643337179",
+            "card_2125589b463e67896f5986ef#c543789754565341186",
+            "card_bf692faa6672b94720fb3a74#c15023344864237436736",
+            "card_0e9fbf694b39818432771540#c15403348431119815647"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_248cba42f375e451c88f4743"
+          ]
+        },
+        {
+          "id": "ai-10",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "How can a developer generate a manual API testing screen from source code?",
+          "ranked_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7",
+            "card_e24688fd89cade1ade59e085",
+            "card_79e0c073809737b36eb368d3",
+            "card_bdbc3cdc5d3d8f75b9426d2d",
+            "card_8493367101f6db34c8c8fd44"
+          ],
+          "ranked_evidence_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7#c5758778021391889917",
+            "card_ec2bec6e53d072401554f734#c5601189630532727801",
+            "card_79e0c073809737b36eb368d3#c12919541522337123713",
+            "card_bdbc3cdc5d3d8f75b9426d2d#c17606923184504127426",
+            "card_8493367101f6db34c8c8fd44#c2054999232876749191"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_cebdf4f605f2c2db6fbcd3c7"
+          ]
+        },
+        {
+          "id": "ai-11",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "My lab wants to plot a data stream as it arrives",
+          "ranked_card_ids": [
+            "card_02d93fe94cef3104607d8d26",
+            "card_452c6d566947b4e4fd245d3e",
+            "card_2e4d1f6534dc297364ac9e1c",
+            "card_e7fdd4c47d25c37208ddecdb",
+            "card_cc5bff3f916034dc0765ede4"
+          ],
+          "ranked_evidence_ids": [
+            "card_02d93fe94cef3104607d8d26#c7458021756212651466",
+            "card_452c6d566947b4e4fd245d3e#c12806466969514305748",
+            "card_2e4d1f6534dc297364ac9e1c#c15540834904797382166",
+            "card_e7fdd4c47d25c37208ddecdb#c8946754259038698727",
+            "card_cc5bff3f916034dc0765ede4#c14494646935427003150"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_02d93fe94cef3104607d8d26"
+          ]
+        },
+        {
+          "id": "ai-12",
+          "missed_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ],
+          "mrr": 0.0,
+          "query": "I want a campus planner that decides what to do based on the minutes I have free",
+          "ranked_card_ids": [
+            "card_ed27b97510eb5b3bd0661cc0",
+            "card_5c89ecc7f96acc7c4f17cd2b",
+            "card_1438c12449a5c8d840e6443c",
+            "card_2c5131550ebc608db8a3a46a",
+            "card_c8e142839360c76834a3fe8a"
+          ],
+          "ranked_evidence_ids": [
+            "card_ed27b97510eb5b3bd0661cc0#c5461838183503181814",
+            "card_5c89ecc7f96acc7c4f17cd2b#c4387237059420976725",
+            "card_1438c12449a5c8d840e6443c#c11498766552391783107",
+            "card_2c5131550ebc608db8a3a46a#c14928045461728131969",
+            "card_c8e142839360c76834a3fe8a#c18277174293460710066"
+          ],
+          "recall_at_5": 0.0,
+          "relevant_card_ids": [
+            "card_15dd04f559313e4679575bbb"
+          ]
+        },
+        {
+          "id": "ai-13",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find collaborative process documentation with an exportable output",
+          "ranked_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe",
+            "card_032d0cf8186a2d666d7e4030",
+            "card_a0f664b6022790214696aad7",
+            "card_0d84ba5822c5a8b8bf2e0fa3",
+            "card_12138d82ce7aa45d9faf8fd8"
+          ],
+          "ranked_evidence_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe#c14087167814923196087",
+            "card_032d0cf8186a2d666d7e4030#c2052588666395128039",
+            "card_a0f664b6022790214696aad7#c9650694927678789806",
+            "card_0d84ba5822c5a8b8bf2e0fa3#c16901395718315941860",
+            "card_12138d82ce7aa45d9faf8fd8#c14920889749850749355"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_f0501cac2c4bd5b0e3a236fe"
+          ]
+        },
+        {
+          "id": "ai-14",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "What can a student use to track shifts and hours with payroll on a phone?",
+          "ranked_card_ids": [
+            "card_a0c94ab722009262ecf8d7df",
+            "card_dd960b65a581bb8647cdd1f3",
+            "card_016aa73c3a314d993649dceb",
+            "card_9bc95b706afde74cd8b4a114",
+            "card_cb42a0da619057d84338fccf"
+          ],
+          "ranked_evidence_ids": [
+            "card_a0c94ab722009262ecf8d7df#c7725297484553930939",
+            "card_dd960b65a581bb8647cdd1f3#c12313548116127485453",
+            "card_016aa73c3a314d993649dceb#c499881569306638443",
+            "card_9bc95b706afde74cd8b4a114#c4521377037412506435",
+            "card_cb42a0da619057d84338fccf#c10199015826510996888"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_a0c94ab722009262ecf8d7df"
+          ]
+        },
+        {
+          "id": "ai-15",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Is there a small business desktop utility for recording how much time each task takes?",
+          "ranked_card_ids": [
+            "card_43098f4567a0ff455b1fc49e",
+            "card_b77a50ce0d1d396adab8e5a8",
+            "card_622d89a415f0232fb99209db",
+            "card_d9c3c01d06c6dc9500a65cc9",
+            "card_ad77ede88ca2732d73926a38"
+          ],
+          "ranked_evidence_ids": [
+            "card_43098f4567a0ff455b1fc49e#c23383300094546458",
+            "card_b77a50ce0d1d396adab8e5a8#c16509694831950097388",
+            "card_622d89a415f0232fb99209db#c17153172583540889766",
+            "card_d9c3c01d06c6dc9500a65cc9#c13381888632972338878",
+            "card_ad77ede88ca2732d73926a38#c5362107071810230984"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_43098f4567a0ff455b1fc49e",
+            "card_622d89a415f0232fb99209db"
+          ]
+        },
+        {
+          "id": "ai-16",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "What design ideas let a team associate notes with locations on a map?",
+          "ranked_card_ids": [
+            "card_5b6ce373d14317f93b6b0209",
+            "card_bf429cedb5e03880667a7fd5",
+            "card_9045dc24f312ed440e3a0840",
+            "card_0b9aa492277784ad080d6586",
+            "card_a4e2c787120a8665fc784d06"
+          ],
+          "ranked_evidence_ids": [
+            "card_5b6ce373d14317f93b6b0209#c9392936914225083474",
+            "card_bf429cedb5e03880667a7fd5#c3383851776168940625",
+            "card_9045dc24f312ed440e3a0840#c3109823571740730079",
+            "card_0b9aa492277784ad080d6586#c3143920485591864529",
+            "card_a4e2c787120a8665fc784d06#c17795766306496684967"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_5b6ce373d14317f93b6b0209"
+          ]
+        },
+        {
+          "id": "ai-17",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Tools to visualize activity and access audit logs for a source code repository",
+          "ranked_card_ids": [
+            "card_aa8ee94a9231b5c4654ae04d",
+            "card_43039bdbedf1aab3df323df8",
+            "card_9f035c1cc5f7333f2a69517b",
+            "card_ecf07883e4ba354f245fe942",
+            "card_4b9c257592cc66e3c159470e"
+          ],
+          "ranked_evidence_ids": [
+            "card_aa8ee94a9231b5c4654ae04d#c12235127779055068241",
+            "card_43039bdbedf1aab3df323df8#c13924756905595459617",
+            "card_eb1c7d8aac22a6fe6809d7dc#c15596536407730157664",
+            "card_ecf07883e4ba354f245fe942#c10590841404761308844",
+            "card_4b9c257592cc66e3c159470e#c14634088713171533883"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_aa8ee94a9231b5c4654ae04d"
+          ]
+        },
+        {
+          "id": "ai-18",
+          "missed_card_ids": [],
+          "mrr": 0.3333333333333333,
+          "query": "Can I track expenses and income locally on an Android device?",
+          "ranked_card_ids": [
+            "card_8d73abb5d79bf2672ddb2c38",
+            "card_6f740c1170cf058c76a9bc69",
+            "card_1ca7ccaef61a1edcce5fcddb",
+            "card_9c5bbac5fbad07ea30ad1ce4",
+            "card_8cd52677d3eb78097ce0bb1c"
+          ],
+          "ranked_evidence_ids": [
+            "card_8d73abb5d79bf2672ddb2c38#c10035808190225641465",
+            "card_6f740c1170cf058c76a9bc69#c4213040341026515656",
+            "card_1ca7ccaef61a1edcce5fcddb#c7496113603170969728",
+            "card_9c5bbac5fbad07ea30ad1ce4#c4688150971283637070",
+            "card_8cd52677d3eb78097ce0bb1c#c5129299042362265905"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_1ca7ccaef61a1edcce5fcddb"
+          ]
+        },
+        {
+          "id": "ai-19",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "Find an alternative to Google Calendar embedding that a club can put on its own website",
+          "ranked_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6",
+            "card_9243d1f748d99ade46db302f",
+            "card_a80a0bdca423eb0147368d6a",
+            "card_75fadb5ccff0776ed7bab776",
+            "card_b56f95a821788399530c80f5"
+          ],
+          "ranked_evidence_ids": [
+            "card_07167a83385b98e2ca0cf5a6#c14425883712145173172",
+            "card_9243d1f748d99ade46db302f#c10910521081264706353",
+            "card_a80a0bdca423eb0147368d6a#c4579427294006869368",
+            "card_75fadb5ccff0776ed7bab776#c13244957920235925313",
+            "card_b56f95a821788399530c80f5#c13178053313004064237"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_07167a83385b98e2ca0cf5a6"
+          ]
+        },
+        {
+          "id": "ai-20",
+          "missed_card_ids": [],
+          "mrr": 1.0,
+          "query": "I want to annotate research PDFs and keep revision history in Git",
+          "ranked_card_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1",
+            "card_297ecfd3af3c46c0af9ddfef",
+            "card_43039bdbedf1aab3df323df8",
+            "card_a4310b31b882a00b520277b9",
+            "card_97ae8e2af692fc1732087d2b"
+          ],
+          "ranked_evidence_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1#c3553297833027039489",
+            "card_297ecfd3af3c46c0af9ddfef#c11601756893314176276",
+            "card_43039bdbedf1aab3df323df8#c13924756905595459617",
+            "card_a4310b31b882a00b520277b9#c7383723284646530245",
+            "card_97ae8e2af692fc1732087d2b#c4336576244770263944"
+          ],
+          "recall_at_5": 1.0,
+          "relevant_card_ids": [
+            "card_4be63c29682fd4cb9f4cdbf1"
+          ]
+        }
+      ]
+    }
+  },
+  "corpus_cards": 2401,
+  "corpus_sha256": "e209b1c6eca1c0380293b83f27cbed0c97d48aeb45d60bcbbacbf05d3e316c6e",
+  "elapsed_seconds": 4.744,
+  "model_key": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41:onnx/model_quint8_avx2.onnx:mean-l2-v1",
+  "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "query_count": 20,
+  "query_set_sha256": "78c9ed478111d6c82fb9ed35b71d9e264c8267302d1be805e93b9eed0c55fc60",
+  "query_status": "provisional",
+  "retrieval_config": {
+    "candidates": 120,
+    "fts": "english, OR terms, ts_rank_cd normalization 32",
+    "fusion_branch_weights": {
+      "lexical": 0.26,
+      "vector": 0.74
+    },
+    "fusion_window": 40,
+    "minimum_cosine": 0.18,
+    "reranking_weights": {
+      "cosine": 0.6,
+      "rrf": 0.3,
+      "token_overlap": 0.1
+    },
+    "rrf_offset": 30,
+    "vector_index": "hnsw cosine, ef_search=40, exact with filters"
+  },
+  "thresholds": {
+    "mrr": 0.5,
+    "recall_at_5": 0.6
+  }
+}
