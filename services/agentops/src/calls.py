@@ -89,7 +89,7 @@ class Calls:
                                     raise ValueError("Service response too large")
                     body = object_body(json.loads(data))
                     result = parse(body)
-                except (httpx.HTTPError, TimeoutError, ValueError) as exc:
+                except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, AttributeError) as exc:
                     error = type(exc).__name__
                     retry = not isinstance(exc, httpx.HTTPStatusError) or (
                         exc.response.status_code >= 500 or exc.response.status_code == 429
