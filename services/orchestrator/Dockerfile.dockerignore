@@ -21,3 +21,4 @@
 !eval/results/baseline.json
 !scripts/check_eval.sh
 **/__pycache__/
+!eval/results/behavior.json
