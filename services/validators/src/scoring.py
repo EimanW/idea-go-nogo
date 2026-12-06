@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 from schemas import Dimension, DimensionScore, EvidenceItem, StudentProfile
 from schemas.acquisition import ScoutResponse
 from services.agentops.src.calls import Calls
-from services.critic.src.check import clean_evidence, delimited_quote
+from services.critic.src.check import clean_evidence, delimited_quote, keywords
 
 EVIDENCE_LIST = TypeAdapter(list[EvidenceItem])
 ABSTENTION_REASON = re.compile(
@@ -142,12 +142,27 @@ def validate_score(
     })
 
 
+def model_sample(title: str, description: str, evidence: list[EvidenceItem]) -> list[EvidenceItem]:
+    title_terms = keywords(title)
+    description_terms = keywords(description) - title_terms
+    ranked = sorted(evidence, key=lambda item: (
+        -3 * len(title_terms & keywords(item.quote)),
+        -len(description_terms & keywords(item.quote)),
+    ))
+    selected: list[EvidenceItem] = []
+    for item in ranked:
+        if item.source.casefold() not in {existing.source.casefold() for existing in selected}:
+            selected.append(item)
+    selected.extend(item for item in ranked if item not in selected)
+    return selected[:5]
+
+
 async def score_dimensions(
     calls: Calls, title: str, description: str, profile: StudentProfile,
     evidence: list[EvidenceItem], features: dict[str, float], parent: str,
 ) -> list[DimensionScore]:
     # Keep model context below M10's local limit and allow the model to cite only its input.
-    sample = evidence[:5]
+    sample = model_sample(title, description, evidence)
     # The tuned model was trained on compact citation IDs. Public IDs are longer
     # and can be truncated during generation. Only map aliases supplied to M10.
     aliases = {f"card_0001#c{index}": item.evidence_id for index, item in enumerate(sample)}

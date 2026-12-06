@@ -80,13 +80,12 @@ class DriftMonitor:
         previous = self.report()
         if coverage is None:
             return previous
-        if previous is not None and (
-            coverage.ingestion_runs, coverage.active_chunks, coverage.new_cards, coverage.updated_cards
-        ) == (
-            previous.coverage.ingestion_runs, previous.coverage.active_chunks,
-            previous.coverage.new_cards, previous.coverage.updated_cards
-        ):
-            return previous
+        finished = {key: value for key, value in coverage.ingestion_runs.items() if key != "running"}
+        if previous is not None:
+            prior_finished = {key: value for key, value in previous.coverage.ingestion_runs.items()
+                              if key != "running"}
+            if finished == prior_finished:
+                return previous
 
         verdicts: Counter[str] = Counter()
         for run in recent_runs(self.store):

@@ -15,6 +15,7 @@ def main() -> None:
     parser.add_argument("--orchestrator-url")
     parser.add_argument("--discover", action="store_true")
     parser.add_argument("--require-actionable", action="store_true")
+    parser.add_argument("--require-kb", action="store_true")
     parser.add_argument("--title", default="Project management")
     parser.add_argument("--idea", default="A kanban board for project management with task tracking and weekly reports.")
     parser.add_argument("--audience", default="Student project teams with one shared task board.")
@@ -91,14 +92,22 @@ def main() -> None:
             scored = [score for score in result["scores"] if score["score"] is not None]
             assert all(score["evidence_ids"] and set(score["evidence_ids"]) <= evidence_ids for score in scored)
             summary = {"verdict": result["verdict"], "evidence": len(evidence_ids),
-                       "non_abstaining": len(scored), "gates": result["gate_reasons"]}
+                       "non_abstaining": len(scored), "gates": result["gate_reasons"],
+                       "cited_ids": sorted({citation for score in scored for citation in score["evidence_ids"]})}
         if args.orchestrator_url:
             trace = httpx.get(f"{args.orchestrator_url}/runs/{run_id}/trace", timeout=10).raise_for_status().json()
             summary["trace_records"] = len(trace)
-            summary["successful_tools"] = sorted({row["tool"] for row in trace
-                                                   if row["tool"] and not row["error"]})
+            successful_tools = sorted({row["tool"] for row in trace if row["tool"] and not row["error"]})
+            summary["successful_tools"] = successful_tools
             summary["errors"] = sorted({f'{row["tool"]}: {row["error"]}' for row in trace if row["error"]})
+            checks = [check for row in trace for check in row["output"].get("claim_checks", [])]
             assert any("claim_checks" in row["output"] for row in trace), trace
+            summary["critic_checks"] = len(checks)
+            summary["critic_supported"] = sum(check["supported"] for check in checks)
+            if args.require_kb:
+                assert "kb" in successful_tools
+        elif args.require_kb:
+            parser.error("--require-kb also requires --orchestrator-url")
         print(json.dumps({"run_id": run_id, "events": events, **summary}, indent=2), flush=True)
         if args.require_actionable:
             assert summary.get("verdict") in {"GO", "PIVOT"}, "Expected a cited GO or PIVOT before evaluation"

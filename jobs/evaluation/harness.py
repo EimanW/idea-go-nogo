@@ -238,6 +238,10 @@ def make_report(
         {"id": ref.idea.id, "expected": ref.expected, "label_source": ref.label_source,
          "received": lookup[ref.idea.id].verdict.verdict, "run_id": lookup[ref.idea.id].run_id,
          "versions": lookup[ref.idea.id].verdict.versions,
+         "evidence_items": len(lookup[ref.idea.id].verdict.evidence),
+         "non_abstaining_dimensions": sum(
+             score.score is not None for score in lookup[ref.idea.id].verdict.scores
+         ),
          "tools_succeeded": lookup[ref.idea.id].tools_succeeded, "errors": lookup[ref.idea.id].errors}
         for ref in references if ref.idea.id in lookup
     ]
@@ -252,6 +256,10 @@ def make_report(
             "budget_kept": behavior["budget_kept"] and all(row.budget_kept for row in observed),
         },
         "live_scored_cases": sum("scorer" in row.tools_succeeded for row in observed),
+        "fully_scored_cases": sum(
+            all(score.score is not None for score in row.verdict.scores)
+            for row in observed if len(row.verdict.scores) == 6
+        ),
         "rows": rows,
     }
 

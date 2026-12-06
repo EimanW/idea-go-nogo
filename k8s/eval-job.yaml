@@ -31,12 +31,7 @@ spec:
               drop: [ALL]
           env:
             - {name: EVAL_ORCHESTRATOR_URL, value: "http://orchestrator:8000"}
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              python -m jobs.evaluation.harness --output /tmp/eval/latest.json
-              cat /tmp/eval/latest.json
-              scripts/check_eval.sh eval/results/baseline.json /tmp/eval/latest.json
+          command: ["python", "-m", "jobs.evaluation.nightly"]
           resources:
             requests: {cpu: 100m, memory: 128Mi}
             limits: {cpu: 500m, memory: 384Mi}
